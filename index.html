@@ -1,0 +1,3746 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <link rel="icon" href="data:," />
+    <title>BBC 广播国内版</title>
+    <style>
+      button { min-height: 2.75rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #f2f2f0;
+        --surface: #ffffff;
+        --surface-2: #e9e9e6;
+        --ink: #141414;
+        --muted: #5c5c58;
+        --line: #dcdcd6;
+        --red: #b80000;
+        --red-ink: #ffffff;
+        --shadow: 0 1px 2px rgba(20,20,20,.06), 0 8px 24px rgba(20,20,20,.06);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101010;
+          --surface: #1c1c1c;
+          --surface-2: #262626;
+          --ink: #f4f4f2;
+          --muted: #a8a8a2;
+          --line: #333331;
+          --red: #e42313;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.45;
+      }
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 18px 16px 28px;
+      }
+      .lede {
+        margin: 2px 2px 10px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .lede strong { color: var(--ink); font-weight: 650; }
+      .upgrade-strip {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        background: var(--red); color: var(--red-ink);
+        border-radius: 12px; padding: 7px 11px; margin: 0 0 10px;
+        font-size: 13px; font-weight: 650; line-height: 1.35;
+      }
+      .upgrade-strip .vtag {
+        background: rgba(255,255,255,.22); border: 1.5px solid rgba(255,255,255,.65);
+        border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 750;
+        white-space: nowrap;
+      }
+      .new-badge {
+        position: absolute; top: 14px; right: 12px;
+        background: var(--red); color: var(--red-ink);
+        font-size: 12.5px; font-weight: 800; line-height: 1;
+        border-radius: 999px; padding: 4px 9px; letter-spacing: .04em;
+      }
+      .feat-tag {
+        background: var(--red); color: var(--red-ink);
+        font-size: 12px; font-weight: 800; line-height: 1;
+        border-radius: 999px; padding: 4px 8px; white-space: nowrap; flex: 0 0 auto;
+      }
+
+      /* ---------- Sticky player + subtitles ---------- */
+      /* Only the slim player sticks; quality + subtitles scroll away
+         so the channel grid is never buried under the subtitle card. */
+      .sticky-top {
+        position: sticky;
+        top: 8px;
+        z-index: 6;
+        background: var(--bg);
+        padding-bottom: 8px;
+      }
+      .player {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: var(--ink);
+        color: var(--bg);
+        border-radius: var(--radius);
+        padding: 11px 14px;
+        box-shadow: var(--shadow);
+      }
+      @media (prefers-color-scheme: dark) {
+        .player { background: #f4f4f2; color: #141414; }
+      }
+      .play-btn {
+        flex: 0 0 auto;
+        width: 54px; height: 54px; min-height: 54px;
+        border: 0; border-radius: 50%;
+        background: var(--red);
+        color: var(--red-ink);
+        display: grid; place-items: center;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform .12s ease, opacity .12s ease;
+      }
+      .play-btn:active { transform: scale(.94); }
+      .play-btn:disabled { opacity: .45; cursor: default; }
+      .play-btn svg { width: 28px; height: 28px; fill: currentColor; display: block; }
+      .play-btn .icon-pause, .play-btn .icon-spin { display: none; }
+      .player[data-state="playing"] .icon-play { display: none; }
+      .player[data-state="playing"] .icon-pause { display: block; }
+      .player[data-state="loading"] .icon-play,
+      .player[data-state="loading"] .icon-pause { display: none; }
+      .player[data-state="loading"] .icon-spin { display: block; animation: spin 0.9s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      .now { min-width: 0; flex: 1 1 auto; }
+      .now-label {
+        font-size: 12px; letter-spacing: .08em;
+        opacity: .65; margin: 0 0 2px;
+      }
+      .now-name {
+        margin: 0; font-size: 19px; font-weight: 750; line-height: 1.2;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .now-status { margin: 3px 0 0; font-size: 14px; opacity: .8; }
+      .now-status.is-error { opacity: 1; font-weight: 650; }
+
+      .eq {
+        flex: 0 0 auto;
+        display: flex; align-items: flex-end; gap: 3px;
+        height: 26px; padding-bottom: 2px;
+      }
+      .eq span {
+        width: 4px; border-radius: 2px; background: var(--red);
+        height: 22%;
+      }
+      .player[data-state="playing"] .eq span { animation: bounce 0.9s ease-in-out infinite alternate; }
+      .player[data-state="playing"] .eq span:nth-child(2) { animation-delay: .18s; animation-duration: .7s; }
+      .player[data-state="playing"] .eq span:nth-child(3) { animation-delay: .36s; animation-duration: 1.05s; }
+      .player[data-state="playing"] .eq span:nth-child(4) { animation-delay: .1s; animation-duration: .8s; }
+      @keyframes bounce { from { height: 18%; } to { height: 100%; } }
+
+      .retry {
+        flex: 0 0 auto;
+        display: none;
+        border: 1.5px solid currentColor;
+        background: transparent; color: inherit;
+        border-radius: 999px;
+        padding: 8px 16px;
+        font: inherit; font-size: 14px; font-weight: 650;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .player[data-state="error"] .retry { display: block; }
+      .player[data-state="error"] .eq { display: none; }
+
+      /* ---------- Subtitles ---------- */
+      .subs {
+        margin-top: 8px;
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 9px 12px;
+      }
+      .subs-head {
+        display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+      }
+      .subs-title { font-size: 15px; font-weight: 750; margin: 0; white-space: nowrap; flex: 0 0 auto; }
+      .subs-status {
+        flex: 1 1 auto; min-width: 0;
+        font-size: 12.5px; line-height: 1.35; color: var(--muted); margin: 0;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .subs-more-btn {
+        flex: 0 0 auto; min-height: 32px;
+        border: 1.5px solid var(--line); background: var(--surface-2);
+        color: var(--ink); border-radius: 999px; padding: 4px 11px;
+        font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .subs-more { margin-top: 2px; }
+      .subs-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+      #micRow[hidden] { display: none; }
+      #micRow { margin-top: 6px; }
+      .subs-status.is-error { color: var(--red); font-weight: 650; }
+      .subs-progress {
+        display: none;
+        margin-top: 7px; height: 7px; border-radius: 999px;
+        background: var(--surface-2); overflow: hidden;
+      }
+      .subs[data-state="loading"] .subs-progress { display: block; }
+      .subs-progress i {
+        display: block; height: 100%; width: 0%;
+        background: var(--red); border-radius: 999px;
+        transition: width .3s ease;
+      }
+      .subs-retry {
+        display: none;
+        flex: 0 0 auto;
+        border: 1.5px solid var(--red);
+        color: var(--red); background: transparent;
+        border-radius: 999px; padding: 6px 14px;
+        font: inherit; font-size: 13.5px; font-weight: 650;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .subs[data-state="error"] .subs-retry { display: block; }
+      .subs-diag {
+        margin: 6px 2px 0; font-size: 11.5px; line-height: 1.45;
+        color: var(--muted); word-break: break-all;
+      }
+      #subsDiagLive {
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      #subsDiagLive[hidden] { display: none; }
+      .native-btn {
+        margin-top: 6px; min-height: 34px;
+        border: 1.5px solid var(--line);
+        color: var(--ink); background: var(--surface-2);
+        border-radius: 999px; padding: 4px 12px;
+        font: inherit; font-size: 12.5px; font-weight: 650;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .native-btn:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+      .native-btn:disabled { opacity: .55; cursor: default; }
+      .switch {
+        flex: 0 0 auto;
+        width: 56px; height: 32px; min-height: 32px;
+        border: 0; border-radius: 999px;
+        background: var(--surface-2);
+        border: 1.5px solid var(--line);
+        position: relative;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: background .15s ease;
+      }
+      .switch .knob {
+        position: absolute; top: 50%; left: 3px;
+        width: 24px; height: 24px; border-radius: 50%;
+        background: var(--surface);
+        box-shadow: 0 1px 3px rgba(0,0,0,.3);
+        transform: translateY(-50%);
+        transition: left .15s ease;
+      }
+      .switch[aria-pressed="true"] { background: var(--red); border-color: var(--red); }
+      .switch[aria-pressed="true"] .knob { left: calc(100% - 27px); }
+      .switch:focus-visible, .subs-retry:focus-visible {
+        outline: 3px solid var(--red); outline-offset: 2px;
+      }
+      .subs-lines {
+        display: none;
+        margin-top: 7px;
+        max-height: 148px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+      .subs[data-state="loading"] .subs-lines,
+      .subs[data-state="ready"] .subs-lines,
+      .subs[data-state="listening"] .subs-lines,
+      .subs[data-state="paused"] .subs-lines { display: block; }
+      .subs-empty {
+        margin: 2px 2px 4px; font-size: 13.5px; color: var(--muted);
+      }
+      .line {
+        padding: 6px 9px;
+        border-radius: 12px;
+        margin-bottom: 4px;
+        opacity: .72;
+      }
+      .line .en { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+      .line .zh { margin: 2px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.4; }
+      .line .zh.pending { font-style: normal; opacity: .8; }
+      .line.latest { background: var(--surface-2); opacity: 1; }
+      .line.latest .en { font-size: 17.5px; font-weight: 720; }
+      .line.latest .zh { font-size: 15px; color: var(--ink); opacity: .82; }
+      .line.partial .en::after {
+        content: " …";
+        color: var(--red); font-weight: 750;
+      }
+
+      /* ---------- Channel groups ---------- */
+      .group-title {
+        margin: 15px 2px 8px;
+        font-size: 15px; font-weight: 750;
+        letter-spacing: .02em;
+        display: flex; align-items: baseline; gap: 8px;
+      }
+      .group-title .count { font-size: 13px; font-weight: 600; color: var(--muted); }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      @media (min-width: 720px) {
+        .grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .wrap { padding-top: 26px; }
+        .subs-lines { max-height: 190px; }
+      }
+      .card {
+        position: relative;
+        text-align: left;
+        border: 1.5px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: var(--radius);
+        padding: 13px 14px 11px;
+        min-height: 112px;
+        display: flex; flex-direction: column;
+        cursor: pointer;
+        font: inherit;
+        box-shadow: var(--shadow);
+        -webkit-tap-highlight-color: transparent;
+        transition: transform .12s ease, border-color .15s ease;
+        overflow: hidden;
+      }
+      .card:active { transform: scale(.98); }
+      .card:focus-visible, .play-btn:focus-visible, .retry:focus-visible {
+        outline: 3px solid var(--red); outline-offset: 2px;
+      }
+      .card::before {
+        content: "";
+        position: absolute; inset: 0 0 auto 0; height: 6px;
+        background: var(--accent);
+      }
+      .card .mark {
+        font-size: 28px; font-weight: 800; line-height: 1.05;
+        color: var(--accent);
+        letter-spacing: -.01em;
+        margin-top: 4px;
+      }
+      .card .name { font-size: 17px; font-weight: 720; margin-top: 6px; line-height: 1.25; }
+      .card .desc { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+      .card .state {
+        margin-top: auto; padding-top: 12px;
+        font-size: 13px; font-weight: 650; color: var(--muted);
+        display: flex; align-items: center; gap: 7px;
+      }
+      .card .dot {
+        width: 9px; height: 9px; border-radius: 50%;
+        background: var(--surface-2);
+        border: 1.5px solid var(--line);
+        flex: 0 0 auto;
+      }
+      .card[aria-pressed="true"] { border-color: var(--accent); border-width: 2px; padding: 15.5px 15.5px 13.5px; }
+      .card.is-playing .dot { background: var(--red); border-color: var(--red); animation: pulse 1.6s ease-in-out infinite; }
+      .card.is-playing .state { color: var(--red); }
+      .card.is-loading .dot { background: var(--accent); border-color: var(--accent); animation: pulse .7s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+      .env-tip {
+        margin: 0 2px 14px; font-size: 14px; line-height: 1.5;
+        background: var(--surface); border: 1.5px solid var(--line);
+        border-radius: 14px; padding: 10px 14px; color: var(--muted);
+      }
+      .env-tip strong { color: var(--ink); font-weight: 650; }
+      .env-banner {
+        display: flex; align-items: flex-start; gap: 8px;
+        margin: 0 2px 14px; font-size: 14px; line-height: 1.5;
+        background: var(--surface); border: 1.5px solid var(--red);
+        border-radius: 14px; padding: 10px 12px 10px 14px; color: var(--muted);
+      }
+      .env-banner[hidden] { display: none; }
+      .env-banner strong { color: var(--ink); font-weight: 700; }
+      .env-banner-text { flex: 1 1 auto; margin: 0; }
+      .env-banner-close {
+        flex: 0 0 auto; min-height: 32px; width: 32px;
+        border: 1.5px solid var(--line); background: var(--surface-2);
+        color: var(--ink); border-radius: 50%; font: inherit;
+        font-size: 15px; line-height: 1; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .quality-row {
+        display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+        margin-top: 2px; padding: 0 2px;
+      }
+      .quality-label { font-size: 13.5px; font-weight: 700; color: var(--muted); }
+      .quality-btn {
+        min-height: 34px;
+        border: 1.5px solid var(--line); background: var(--surface);
+        color: var(--muted); border-radius: 999px; padding: 4px 13px;
+        font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .quality-btn[aria-pressed="true"] {
+        background: var(--ink); color: var(--bg); border-color: var(--ink);
+      }
+      .quality-btn:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+      .net-hint { font-size: 12.5px; color: var(--muted); }
+      .note {
+        margin: 22px 2px 0;
+        font-size: 14px; color: var(--muted);
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+      }
+      .note p { margin: 0 0 6px; }
+      .note strong { color: var(--ink); font-weight: 650; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .player[data-state="playing"] .eq span,
+        .card.is-playing .dot, .card.is-loading .dot { animation: none; }
+        .card, .play-btn, .switch, .switch .knob { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <p class="upgrade-strip"><span class="vtag">国内版 v10</span><span>构建 2026-12-31 16:14（北京时间）· 检测 iframe 与麦克风 Permissions Policy：框架禁止麦克风时明确提示、不再反复请求；字幕优先走不依赖麦克风的直播音频捕获（播放器已下载分片 / 直连 MP3，Vosk 本地识别保留）；翻译多线路竞速加离线词义兜底。页面为独立 HTTPS 部署就绪形态（index.html + assets/ 相对路径），原版照常单独可用</span></p>
+      <p class="lede"><strong>点一个频道，马上开听。</strong>共 10 个频道；网络慢切「省流 128k」，想要字幕开下面的开关。</p>
+      <p class="env-tip" id="envTip" hidden></p>
+      <div class="env-banner" id="envBanner" hidden role="status">
+        <p class="env-banner-text" id="envBannerText"></p>
+        <button class="env-banner-close" id="envBannerClose" type="button" aria-label="关闭环境提示">×</button>
+      </div>
+
+      <div class="sticky-top">
+        <section class="player" id="player" data-state="idle" aria-live="polite">
+          <button class="play-btn" id="playBtn" type="button" disabled aria-label="播放">
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+            <svg class="icon-spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-2.6a6.4 6.4 0 1 1-6.4-6.4V3z"/></svg>
+          </button>
+          <div class="now">
+            <p class="now-label" id="nowLabel">选择频道</p>
+            <p class="now-name" id="nowName">还没选频道</p>
+            <p class="now-status" id="nowStatus">从下面挑一个频道开始</p>
+          </div>
+          <div class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <button class="retry" id="retryBtn" type="button">重试</button>
+        </section>
+      </div>
+
+      <div class="quality-row" role="group" aria-label="播放码率">
+          <span class="quality-label">码率</span>
+          <button class="quality-btn" id="q128" type="button" aria-pressed="false">省流 128k</button>
+          <button class="quality-btn" id="q320" type="button" aria-pressed="true">高清 320k</button>
+          <span class="net-hint" id="netHint"></span>
+        </div>
+
+        <section class="subs" id="subs" data-state="off" aria-label="中英字幕">
+          <div class="subs-head">
+            <h2 class="subs-title">中英字幕</h2>
+            <span class="feat-tag">新功能</span>
+            <p class="subs-status" id="subsStatus">首次开启需下载约 41MB 模型（本站同源分片），建议 Wi-Fi</p>
+            <button class="subs-retry" id="subsRetry" type="button">重试</button>
+            <button class="subs-more-btn" id="subsMoreBtn" type="button" aria-expanded="false">设置</button>
+            <button class="switch" id="subsSwitch" type="button" aria-pressed="false" aria-label="开关中英字幕">
+              <span class="knob" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p class="subs-diag" id="subsDiagLive" hidden></p>
+          <div class="subs-btns" id="micRow" hidden>
+            <button class="native-btn" id="micBtn" type="button">改用麦克风听外放识别（请外放播放）</button>
+          </div>
+          <div class="subs-more" id="subsMore" hidden>
+            <p class="subs-diag" id="subsDiag">正在检测浏览器原生识别/翻译…</p>
+            <div class="subs-btns">
+              <button class="native-btn" id="segBtn" type="button" hidden>字幕没出来？改用分片直读识别</button>
+              <button class="native-btn" id="nativeBtn" type="button" hidden>改用浏览器原生识别（麦克风听外放，免下载模型）</button>
+            </div>
+          </div>
+          <div class="subs-progress" aria-hidden="true"><i id="subsProgressBar"></i></div>
+          <div class="subs-lines" id="subsLines" aria-live="polite">
+            <p class="subs-empty" id="subsEmpty">字幕会逐句出现在这里，最新一句在最下面。</p>
+          </div>
+        </section>
+
+      <div id="groups"></div>
+
+      <footer class="note">
+        <p><strong>独立 HTTPS 部署：</strong>本页是自包含静态页（index.html + assets/，全部相对路径、无服务器依赖），把整个目录放到任意 HTTPS 静态托管即可独立打开，不必嵌在 Muse 框架里。独立打开时麦克风、跨域读直播分片和翻译接口只受浏览器本身策略限制；嵌在 Muse 等 App 的内嵌框架（iframe）里时，麦克风与跨域请求由框架的 Permissions Policy / 安全策略决定，页面会检测并在顶部明说，不会反复弹麦克风请求。注意：部署到独立域名后，41MB 模型要在新域名重新下载一次。</p>
+        <p><strong>国内网络说明：</strong>这个页面的播放器、字幕识别库和 41MB 模型都走本站同源线路，不依赖境外 CDN 和字体；翻译优先 Chrome 内置翻译，其次词霸、Google、MyMemory 多线路竞速，全部失败时显示离线词义参考，中文行不会空白。但 BBC 直播流本身的服务器在境外，国内直连可能慢或不通——播不出时先切「省流 128k」、换 Wi-Fi，仍不通再开代理点重试。每个频道主线路失败会自动切换备用线路（播放器会写明切到第几条）。</p>
+        <p><strong>微信里听：</strong>微信内置浏览器可直接播放；锁屏/切后台可能被系统暂停，回来点播放即可回到直播。字幕识别需要 Worker 和较大缓存，微信里可能受限，字幕建议在 Safari 或 Chrome 里开。</p>
+        <p><strong>关于字幕：</strong>英文句是设备端语音识别正在播的人声；中文翻译全部失败时显示离线词义参考并自动重试，不影响收听。字幕比声音晚几秒，音乐、歌词和口音重时可能识别不准。识别模型首次下载约 41MB，拆成 42 小片（每片约 1MB、同时下 2 片）走本站线路逐片下载、逐片缓存，断了点重试从已下好的片续传；在原版下过的模型，这个版本可直接续用。失败时会写明哪一片、什么错误，截图发来即可诊断。</p>
+        <p><strong>字幕不出字时：</strong>v10 按建议做环境检测与路线优先级：①检测 window.self !== window.top 判断是否在 iframe，并读 Permissions Policy（microphone 是否被框架禁止）、麦克风权限状态和安全上下文，顶部横幅与诊断行都会写明；框架禁止麦克风时点麦克风按钮只会说明原因、绝不发请求，更不会连环弹窗。②保留 Vosk 本地模型识别，字幕优先走不依赖麦克风的捕获：World Service 直连 MP3 捕获，其余频道优先识别播放器已下载的 HLS 分片（不再先试容易静音的播放器音频流捕获），分片按到达顺序及时喂识别、不再等时间轴对齐；系统播放时分片直读与播放器音频流捕获互相兜底。③翻译改为多线路错峰竞速（词霸 / Google clients5 / MyMemory / gtx，fetch 失败自动换 XHR 传输），全部失败显示离线词义参考并自动重试。④页面改为独立 HTTPS 部署就绪形态（见上）。v9 修复 v8 麦克风授权弹窗点了 Allow 还总弹：原生识别每次自动重启都是一次新的麦克风请求，浏览器没记住授权时（如本地文件/内嵌框架打开）就连环弹窗。v9 起麦克风只在明确点麦克风按钮时请求一次，请求中按钮锁定防重复点，已授权的麦克风流直接复用；开字幕开关、点重试都不再自动请求麦克风，识别被浏览器自动结束或麦克风停掉时只提示、等你点按钮再开始。v8 针对 v7 实测仍不出字：BBC 服务器对播放列表和分片都返回 200 且 CORS 全开（2026-12-31 再次实测），但手机页面里用 fetch/XHR 读直播流一律被拦、hls.js 也因此落回系统 HLS，而系统 HLS 的播放器捕获是静音——分片直读这条路在手机上走不通，v8 不再往这条死路落。World Service 开字幕仍切直连 MP3 线路捕获正在听的声音（加固了音频上下文在点按手势里恢复、捕获节点防回收）；其余频道或捕获仍无声时，字幕区会自动出现「改用麦克风听外放识别」按钮，点它并允许麦克风、外放播放，模型听外放出字幕（戴耳机则听不到）。诊断行新增跨域探测结果，截图这一行即可确认是页面拦截还是线路问题。v7 针对 6 Music 实测（系统 HLS 播放中、分片直读 XHR 连续失败、有声 0 秒）：字幕卡改紧凑且不再吸顶挡频道；无直连 MP3 的频道开字幕时先捕获播放器正在播的音频流识别（captureStream），14 秒仍无声自动落回分片直读，分片播放列表改无查询参数并在 XHR/fetch 间交替重试，诊断行新增 hls.js 支持与最近播放器错误。v6 修复了 v5 实测的「分片直读 XHR 播放列表网络错误、分片已读 0 片、有声 0 秒」：BBC 服务器对播放列表和分片都返回 200 且 CORS 全开（已实测），但在这个页面里用 fetch/XHR 跨域读直播流一律被拦，只有播放器原生播放能通，所以分片直读这条路走不通。v6 改为开字幕时 World Service 切到 BBC 直连 MP3 线路（56k、带 CORS）播放，用 WebAudio 直接捕获正在听的声音喂识别，与声音同步、不另拉流；关字幕自动切回所选码率（128k/320k）。其余频道没有直连 MP3 线路，仍走分片直读/播放器捕获，诊断行会写明播放线路与捕获路线。v5 修复了 v4 实测的「已捕获 12 秒（有声 0 秒）、分片已读 0 片、最近错误 Load failed」：模型和识别本身已就绪，断在取音频——iPhone 上播放器捕获是静音，而分片直读用 fetch 另拉直播分片在手机上拉不到。v5 改为直接拿播放器为播放已经下载好的分片喂识别（不另发请求、不多耗流量，字幕与声音基本对齐）；系统播放（原生 HLS）没有播放器分片可拿时，改用与播放器相同的 XHR 方式读分片，失败自动换码率线路并持续重试，不再停下。诊断行会写明分片来源、队列、连续失败次数和失败步骤（播放列表/分片/解码），截图这一行即可定位。v4 修复了 v3 实测的「字幕加载失败：Refused to evaluate a string as JavaScript…unsafe-eval」：识别库内部用字符串拼函数的写法被页面安全策略拒绝，初始化直接失败；v4 已换成不依赖字符串执行的写法。v3 修复了「模型已下好但初始化超时、已捕获一直 0 秒」：此前识别库把解压后的约 71MB 模型反复同步进 IndexedDB，且每次路径不同、副本越积越多，iPhone 上初始化就卡死；v3 起不再写 IndexedDB，模型字节直接传给识别 Worker，出错会直接写明原因。捕获有两条路线——系统播放（iPhone 原生 HLS）默认「分片直读」直接读直播分片识别，字幕比声音晚约十几秒；播放器捕获全是静音时也会自动切换。诊断行会写明当前路线、已捕获/已喂识别秒数和最近识别结果，出问题截图这一行即可定位；也可以手动点按钮切换路线。</p>
+        <p><strong>锁屏字幕：</strong>播放时最新一句字幕会同步到锁屏/控制中心的播放信息里（英文为标题、中文为副标题，台标为封面），锁屏上可直接暂停/继续。系统只允许显示最新一句且可能截断长句；Muse 等 App 内置浏览器可能不支持锁屏播放信息，用 Safari 或 Chrome 打开更完整。</p>
+        <p><strong>浏览器原生字幕：</strong>Chrome 的「实时字幕」是浏览器界面功能，不开放给网页调用（桌面 Chrome 可在设置→无障碍里手动开）。网页能调用的原生语音识别只能听麦克风，所以默认走模型路线直接识别直播音频；若浏览器支持原生识别，字幕面板里会出现切换按钮。当前走的哪条路线、是否在 iframe 里、麦克风是否被框架策略禁止，字幕面板诊断行里都有标注。</p>
+        <p>这是直播流，无节目单；暂停久了再播会自动回到直播进度。</p>
+      </footer>
+    </main>
+
+    <audio id="audio" preload="none" playsinline webkit-playsinline x5-playsinline="true" crossorigin="anonymous"></audio>
+
+    <!-- hls.js bundled same-origin (assets/hls.min.js, same bytes as the
+         npm 1.5.13 release, SRI-checked): no foreign CDN in the path. -->
+    <script src="assets/hls.min.js"
+          integrity="sha384-w6Gb3fXHb5e1LUYa/hYA5Q41bEDglN5ZPCG7Jvnoo8/X90oGnlPqBlBJCe38mEMm"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        var GROUPS = [
+          { id: "talk", title: "新闻与谈话" },
+          { id: "music", title: "音乐" }
+        ];
+
+        var CHANNELS = [
+          {
+            id: "world", group: "talk",
+            mark: "WS",
+            name: "BBC World Service",
+            desc: "国际新闻与时事",
+            accent: "#d92315",
+            // Same Akamai ww pool family as every other channel. The old
+            // a.files.bbci.co.uk manifesto pointed at pool_904 over plain
+            // http, which is gone (410) — that is why only this channel
+            // failed. Fallbacks: 128k HLS, then BBC's direct MP3 stream.
+            url: "https://as-hls-ww-live.akamaized.net/pool_87948813/live/ww/bbc_world_service/bbc_world_service.isml/bbc_world_service-audio=320000.norewind.m3u8",
+            fallbacks: [
+              "https://as-hls-ww-live.akamaized.net/pool_87948813/live/ww/bbc_world_service/bbc_world_service.isml/bbc_world_service-audio=128000.norewind.m3u8",
+              "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"
+            ],
+            // Direct progressive MP3 (56k, CORS *): the only line a
+            // WebAudio tap can actually hear on iPhone. Native HLS
+            // taps as digital silence and JS cannot read the HLS
+            // segments itself in this page (v4 fetch "Load failed",
+            // v5 XHR playlist network error, 0 segments, while the
+            // server sends CORS * and 200 - the page context blocks
+            // cross-origin JS reads of the stream; media-element
+            // playback is the channel that gets through). Subtitle
+            // mode therefore plays this line and taps it. Other
+            // channels have no such MP3 (the same host 302s to
+            // bbc.co.uk for them; verified 2026-12-31).
+            mp3: "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"
+          },
+          {
+            id: "radio4", group: "talk",
+            mark: "4",
+            name: "BBC Radio 4",
+            desc: "新闻、谈话与广播剧",
+            accent: "#2e86c1",
+            url: "https://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio=320000.norewind.m3u8"
+          },
+          {
+            id: "radio5", group: "talk",
+            mark: "5",
+            name: "BBC Radio 5 Live",
+            desc: "新闻与体育直播",
+            accent: "#1e9e6a",
+            url: "https://as-hls-ww-live.akamaized.net/pool_89021708/live/ww/bbc_radio_five_live/bbc_radio_five_live.isml/bbc_radio_five_live-audio=320000.norewind.m3u8"
+          },
+          {
+            id: "radio4extra", group: "talk",
+            mark: "4X",
+            name: "BBC Radio 4 Extra",
+            desc: "广播剧、喜剧与经典重播",
+            accent: "#7d5ba6",
+            url: "https://as-hls-ww-live.akamaized.net/pool_26173715/live/ww/bbc_radio_four_extra/bbc_radio_four_extra.isml/bbc_radio_four_extra-audio=320000.norewind.m3u8"
+          },
+          {
+            id: "radio1", group: "music",
+            mark: "1",
+            name: "BBC Radio 1",
+            desc: "流行音乐与青年文化",
+            accent: "#d6339c",
+            url: "https://as-hls-ww-live.akamaized.net/pool_01505109/live/ww/bbc_radio_one/bbc_radio_one.isml/bbc_radio_one-audio=320000.norewind.m3u8"
+          },
+          {
+            id: "radio2", group: "music",
+            mark: "2",
+            name: "BBC Radio 2",
+            desc: "经典金曲与成人当代",
+            accent: "#dd6b20",
+            url: "https://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio=320000.norewind.m3u8"
+          },
+          {
+            id: "radio3", group: "music",
+            mark: "3",
+            name: "BBC Radio 3",
+            desc: "古典音乐与艺术",
+            accent: "#9b59b6",
+            url: "https://as-hls-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/bbc_radio_three-audio=320000.norewind.m3u8"
+          },
+          {
+            id: "6music", group: "music",
+            mark: "6",
+            name: "BBC 6 Music",
+            desc: "独立与另类音乐",
+            accent: "#c98f04",
+            url: "https://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/bbc_6music/bbc_6music.isml/bbc_6music-audio=320000.norewind.m3u8"
+          },
+          {
+            id: "1xtra", group: "music",
+            mark: "1X",
+            name: "BBC Radio 1Xtra",
+            desc: "嘻哈、R&B 与舞曲",
+            accent: "#00838f",
+            url: "https://as-hls-ww-live.akamaized.net/pool_92079267/live/ww/bbc_1xtra/bbc_1xtra.isml/bbc_1xtra-audio=320000.norewind.m3u8"
+          },
+          {
+            id: "asian", group: "music",
+            mark: "AN",
+            name: "BBC Asian Network",
+            desc: "南亚音乐与谈话",
+            accent: "#c2185b",
+            url: "https://as-hls-ww-live.akamaized.net/pool_22108647/live/ww/bbc_asian_network/bbc_asian_network.isml/bbc_asian_network-audio=320000.norewind.m3u8"
+          }
+        ];
+
+        var audio = document.getElementById("audio");
+        var player = document.getElementById("player");
+        var playBtn = document.getElementById("playBtn");
+        var retryBtn = document.getElementById("retryBtn");
+        var nowLabel = document.getElementById("nowLabel");
+        var nowName = document.getElementById("nowName");
+        var nowStatus = document.getElementById("nowStatus");
+        var groupsEl = document.getElementById("groups");
+
+        var current = null;        // channel object
+        var state = "idle";        // idle | loading | playing | paused | error
+        var hls = null;
+        var pausedAt = 0;
+        var recoveries = 0;
+        var cards = {};
+        var attemptIndex = 0;      // which of the channel's lines is in use
+        var attemptMode = "native"; // hls (MSE/MMS) | native for current attempt
+        var attemptUrl = "";       // URL of the line currently in use
+        var subsWantMp3 = false;   // subtitles on: prefer the tappable MP3 line
+        var lastHlsError = "";     // last fatal hls.js error, for the diag line
+        var attemptPlayed = false; // current line has actually produced audio
+        var loadGeneration = 0;    // invalidates stale error handlers
+        var stallTimer = null;
+        var suppressAudioError = false; // while we swap lines ourselves
+        var wantPlay = false;      // user intent; distinguishes our own
+                                   // line-swap pause() from a user pause
+        // Domestic weak-network default: data-saver or a slow connection
+        // starts on the 128k line; everyone else keeps 320k like the
+        // original. The toggle below can switch at any time.
+        var conn = navigator.connection || null;
+        var slowNet = !!(conn && (conn.saveData ||
+          /^(slow-2g|2g|3g)$/.test(conn.effectiveType || "")));
+        var quality = slowNet ? "128" : "320";
+
+        GROUPS.forEach(function (group) {
+          var members = CHANNELS.filter(function (ch) { return ch.group === group.id; });
+          var heading = document.createElement("h2");
+          heading.className = "group-title";
+          heading.textContent = group.title;
+          var count = document.createElement("span");
+          count.className = "count";
+          count.textContent = members.length + " 个频道";
+          heading.appendChild(count);
+          groupsEl.appendChild(heading);
+
+          var grid = document.createElement("div");
+          grid.className = "grid";
+          grid.setAttribute("role", "group");
+          grid.setAttribute("aria-label", group.title);
+          groupsEl.appendChild(grid);
+
+          members.forEach(function (ch) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "card";
+            btn.style.setProperty("--accent", ch.accent);
+            btn.setAttribute("aria-pressed", "false");
+            btn.setAttribute("aria-label", (ch.isNew ? "新增频道，" : "") + "播放 " + ch.name + "，" + ch.desc);
+            btn.innerHTML =
+              '<span class="mark" aria-hidden="true"></span>' +
+              '<span class="name"></span>' +
+              '<span class="desc"></span>' +
+              '<span class="state"><span class="dot" aria-hidden="true"></span><span class="state-text">点按播放</span></span>' +
+              (ch.isNew ? '<span class="new-badge" aria-hidden="true">新</span>' : '');
+            btn.querySelector(".mark").textContent = ch.mark;
+            btn.querySelector(".name").textContent = ch.name;
+            btn.querySelector(".desc").textContent = ch.desc;
+            btn.addEventListener("click", function () { onCard(ch); });
+            grid.appendChild(btn);
+            cards[ch.id] = btn;
+          });
+        });
+
+        function setState(next, message) {
+          state = next;
+          player.setAttribute("data-state", next);
+          nowLabel.textContent = current ? "正在收听" : "选择频道";
+          nowStatus.textContent = message;
+          nowStatus.classList.toggle("is-error", next === "error");
+          playBtn.disabled = !current;
+          playBtn.setAttribute("aria-label",
+            next === "playing" ? "暂停" : (current ? "播放 " + current.name : "播放"));
+          CHANNELS.forEach(function (ch) {
+            var card = cards[ch.id];
+            var isCurrent = current && ch.id === current.id;
+            card.setAttribute("aria-pressed", isCurrent ? "true" : "false");
+            card.classList.toggle("is-playing", !!(isCurrent && next === "playing"));
+            card.classList.toggle("is-loading", !!(isCurrent && next === "loading"));
+            var label = "点按播放";
+            if (isCurrent) {
+              if (next === "playing") label = "直播中 · 点按暂停";
+              else if (next === "loading") label = "正在连接…";
+              else if (next === "paused") label = "已暂停 · 点按继续";
+              else if (next === "error") label = "播放出错 · 点按重试";
+            }
+            card.querySelector(".state-text").textContent = label;
+          });
+          if ("mediaSession" in navigator) {
+            navigator.mediaSession.playbackState =
+              next === "playing" ? "playing" : (next === "paused" ? "paused" : "none");
+          }
+          Subs.onPlayerState(next);
+        }
+
+        function teardownHls() {
+          if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+        }
+
+        // Every channel has more than one line: the main 320k HLS, then
+        // explicit fallbacks if listed, otherwise the same pool's 128k
+        // HLS. A dead or blocked main line must not kill the channel.
+        function channelUrls(ch) {
+          // Preferred bitrate first, the other bitrate second, then any
+          // explicit fallbacks (World Service's direct MP3). Deduped.
+          var urls = [];
+          function push(u) { if (u && urls.indexOf(u) === -1) urls.push(u); }
+          // Subtitles on (model route): the direct MP3 line first,
+          // because it is the one the recognizer can hear on iPhone
+          // (see the mp3 note on the channel). HLS lines stay as
+          // fallbacks if the MP3 line itself fails.
+          if (subsWantMp3 && ch.mp3) push(ch.mp3);
+          if (ch.url.indexOf("audio=320000") !== -1) {
+            push(ch.url.replace("audio=320000",
+              "audio=" + (quality === "128" ? "128000" : "320000")));
+            push(ch.url.replace("audio=320000",
+              "audio=" + (quality === "128" ? "320000" : "128000")));
+          } else {
+            push(ch.url);
+          }
+          if (ch.fallbacks) ch.fallbacks.forEach(push);
+          return urls;
+        }
+
+        function clearStallTimer() {
+          if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
+        }
+
+        // A line whose host hangs (no error, no audio) would otherwise
+        // spin forever; treat 18s of silence on connect as a failure
+        // and move to the next line.
+        function armStallTimer(generation) {
+          clearStallTimer();
+          stallTimer = setTimeout(function () {
+            stallTimer = null;
+            if (generation !== loadGeneration) return;
+            if (state === "loading" && !attemptPlayed) tryNextLine();
+          }, attemptIndex === 0 && quality === "320" ? 15000 : 22000);
+        }
+
+        function load(ch) {
+          var switching = current && current.id !== ch.id;
+          if (switching) { lockEn = ""; lockZh = ""; }
+          current = ch;
+          nowName.textContent = ch.name;
+          if (switching) Subs.onChannelSwitch();
+          attemptMode = "native";
+          loadAttempt(ch, 0, "正在连接直播流…");
+          updateMediaSession(ch);
+        }
+
+        function loadAttempt(ch, index, message) {
+          attemptIndex = index;
+          attemptPlayed = false;
+          wantPlay = true;
+          recoveries = 0;
+          loadGeneration += 1;
+          var generation = loadGeneration;
+          setState("loading", message);
+          teardownHls();
+          suppressAudioError = true;
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+
+          var url = channelUrls(ch)[index];
+          attemptUrl = url;
+          Subs.resetCaptureCounters();
+          var isHls = /\.m3u8($|\?)/.test(url);
+          var nativeHls = audio.canPlayType("application/vnd.apple.mpegurl") !== "";
+          // Prefer hls.js (MSE / iOS ManagedMediaSource) even where
+          // native HLS exists: WebAudio can capture MSE playback, but
+          // on iOS a MediaElementSource fed by native HLS commonly
+          // yields digital silence — the model was ready yet no
+          // subtitle ever appeared. Native stays as per-line fallback.
+          var useHlsJs = isHls && window.Hls && window.Hls.isSupported() &&
+            !(attemptMode === "native-forced");
+          if (!isHls || !useHlsJs) {
+            attemptMode = "native";
+            // Direct MP3 fallback, or Safari/iOS native HLS.
+            audio.src = url;
+          } else if (useHlsJs) {
+            attemptMode = "hls";
+            hls = new window.Hls({ enableWorker: true });
+            // Hand every downloaded fragment to the subtitle engine:
+            // on iPhone the WebAudio tap on ManagedMediaSource
+            // playback is digital silence, and a second fetch of the
+            // same segments failed on the user's phone ("Load
+            // failed", 0 segments read) while playback itself was
+            // fine. The fragments hls.js already fetched for playback
+            // need no extra request at all. Subs copies the payload
+            // synchronously, before transmux may detach it.
+            hls.on(window.Hls.Events.FRAG_LOADED, function (event, data) {
+              try { Subs.onFragLoaded(data); } catch (e) {}
+            });
+            hls.loadSource(url);
+            hls.attachMedia(audio);
+            hls.on(window.Hls.Events.ERROR, function (event, data) {
+              if (data && data.fatal) {
+                lastHlsError = (data.type || "") + "/" + (data.details || "") +
+                  (data.response && data.response.code ? " HTTP" + data.response.code : "");
+              }
+              if (!data || !data.fatal) return;
+              if (generation !== loadGeneration || current !== ch) return;
+              // Before any audio arrives, a fatal error means this
+              // line is dead: switch lines instead of retrying it.
+              // Mid-stream, give the same line two recoveries first.
+              if (attemptPlayed && recoveries < 2 &&
+                  data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+                recoveries += 1;
+                setState("loading", "网络中断，正在重新连接…");
+                hls.startLoad();
+              } else if (attemptPlayed && recoveries < 2 &&
+                         data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+                recoveries += 1;
+                hls.recoverMediaError();
+              } else {
+                tryNextLine();
+              }
+            });
+          } else {
+            // No native HLS and hls.js did not load (e.g. its CDN is
+            // blocked): still try the next line — the MP3 fallback
+            // needs neither.
+            suppressAudioError = false;
+            if (index + 1 < channelUrls(ch).length) tryNextLine();
+            else fail("这个浏览器不支持直播流播放，换 Safari 或 Chrome 试试。");
+            return;
+          }
+          suppressAudioError = false;
+          armStallTimer(generation);
+          playAudio(generation);
+        }
+
+        // Current line failed: silently move to the next one, and only
+        // surface an error once every line has been tried.
+        function tryNextLine() {
+          if (!current) return;
+          clearStallTimer();
+          // hls.js/MSE failed before any audio: retry the same line
+          // with native HLS before giving up on the line entirely.
+          if (attemptMode === "hls" && !attemptPlayed &&
+              audio.canPlayType("application/vnd.apple.mpegurl") !== "") {
+            attemptMode = "native-forced";
+            loadAttempt(current, attemptIndex, "播放器线路不通，正在切换系统播放…");
+            return;
+          }
+          attemptMode = "native";
+          var urls = channelUrls(current);
+          if (attemptIndex + 1 < urls.length) {
+            loadAttempt(current, attemptIndex + 1,
+              "这条线路不通，正在自动切换备用线路（" +
+              (attemptIndex + 2) + "/" + urls.length + "）…");
+          } else {
+            fail();
+          }
+        }
+
+        function playAudio(generation) {
+          Subs.ensureGraphRunning();
+          var p = audio.play();
+          if (p && p.catch) {
+            p.catch(function (err) {
+              // A pause or a channel switch interrupts play(); that is not an error.
+              if (err && err.name === "AbortError") return;
+              if (generation !== undefined && generation !== loadGeneration) return;
+              if (state === "loading" || state === "paused") {
+                tryNextLine();
+              }
+            });
+          }
+        }
+
+        function fail(message) {
+          wantPlay = false;
+          clearStallTimer();
+          setState("error", message ||
+            "播放出错：全部线路都试过了。BBC 直播流服务器在境外，国内直连可能不通——切省流 128k、换 Wi-Fi 或开代理，再点重试。");
+        }
+
+        function onCard(ch) {
+          if (current && ch.id === current.id) {
+            if (state === "playing" || state === "loading") {
+              wantPlay = false;
+              audio.pause();
+            } else if (state === "paused") {
+              // Live radio: after a long pause the buffer is stale, reload to the live edge.
+              if (Date.now() - pausedAt > 30000) load(ch);
+              else {
+                attemptPlayed = false;
+                wantPlay = true;
+                setState("loading", "正在继续播放…");
+                armStallTimer(loadGeneration);
+                playAudio(loadGeneration);
+              }
+            } else if (state === "error") {
+              load(ch);
+            }
+          } else {
+            load(ch);
+          }
+        }
+
+        playBtn.addEventListener("click", function () {
+          if (current) onCard(current);
+        });
+        retryBtn.addEventListener("click", function () {
+          if (current) load(current);
+        });
+
+        /* ----- domestic environment: WeChat / network hints, quality ----- */
+        var isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+        var envTip = document.getElementById("envTip");
+        if (isWeChat) {
+          envTip.hidden = false;
+          envTip.innerHTML = "<strong>微信内打开：</strong>可直接点频道收听；" +
+            "切后台或锁屏可能暂停，回来点播放回到直播。" +
+            "字幕识别在微信里可能受限，建议复制链接到 Safari / Chrome 开字幕。";
+        }
+        var q128 = document.getElementById("q128");
+        var q320 = document.getElementById("q320");
+        var netHint = document.getElementById("netHint");
+        function refreshQuality() {
+          q128.setAttribute("aria-pressed", quality === "128" ? "true" : "false");
+          q320.setAttribute("aria-pressed", quality === "320" ? "true" : "false");
+          var bits = [];
+          if (conn && conn.effectiveType) bits.push("当前网络 " + conn.effectiveType.toUpperCase());
+          if (conn && conn.saveData) bits.push("已开省流量模式");
+          bits.push(quality === "128" ? "弱网优先省流线路" : "音质优先");
+          netHint.textContent = bits.join(" · ");
+        }
+        function setQuality(q) {
+          if (quality === q) return;
+          quality = q;
+          refreshQuality();
+          if (current && (state === "playing" || state === "loading")) load(current);
+        }
+        q128.addEventListener("click", function () { setQuality("128"); });
+        q320.addEventListener("click", function () { setQuality("320"); });
+        refreshQuality();
+        if (conn && conn.addEventListener) {
+          conn.addEventListener("change", refreshQuality);
+        }
+        window.addEventListener("offline", function () {
+          if (current && (state === "playing" || state === "loading")) {
+            nowStatus.textContent = "网络已断开，恢复后自动重连…";
+          }
+        });
+        window.addEventListener("online", function () {
+          if (current && state === "error") load(current);
+        });
+        // WeChat's bridge ready event is the reliable moment its webview
+        // allows audio to start; nudge the capture graph then too.
+        document.addEventListener("WeixinJSBridgeReady", function () {
+          Subs.ensureGraphRunning();
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) Subs.ensureGraphRunning();
+        });
+
+        audio.addEventListener("playing", function () {
+          attemptPlayed = true;
+          recoveries = 0;
+          clearStallTimer();
+          if (current) setState("playing", "直播中");
+        });
+        audio.addEventListener("waiting", function () {
+          if (current && state === "playing") setState("loading", "正在缓冲…");
+        });
+        audio.addEventListener("pause", function () {
+          // Our own pause() during a line swap also fires this; only a
+          // pause the user asked for changes state or kills the timer.
+          if (wantPlay) return;
+          clearStallTimer();
+          if (current && (state === "playing" || state === "loading")) {
+            pausedAt = Date.now();
+            setState("paused", "已暂停");
+          }
+        });
+        audio.addEventListener("error", function () {
+          // hls.js reports its own errors; native playback errors
+          // (Safari/iOS HLS, MP3 fallback) move to the next line.
+          if (suppressAudioError || !current || hls) return;
+          if (state === "loading" || state === "playing") tryNextLine();
+        });
+
+        /* ----- lock-screen subtitles via Media Session -----
+           The system only shows title/artist/album, so the latest
+           subtitle sentence goes into title (English) and artist
+           (Chinese); album keeps the channel name. One sentence at
+           a time, truncated by the system — that is the platform
+           limit. Some in-app webviews ignore Media Session entirely. */
+        var lockEn = "";
+        var lockZh = "";
+        var lockArtworkCache = {};
+        function channelArtwork(ch) {
+          if (lockArtworkCache[ch.id]) return lockArtworkCache[ch.id];
+          try {
+            var c = document.createElement("canvas");
+            c.width = 512; c.height = 512;
+            var g = c.getContext("2d");
+            g.fillStyle = ch.accent; g.fillRect(0, 0, 512, 512);
+            g.fillStyle = "#ffffff";
+            g.textAlign = "center";
+            g.font = "800 190px -apple-system, Arial, sans-serif";
+            g.fillText(ch.mark, 256, 300);
+            g.font = "600 34px -apple-system, Arial, sans-serif";
+            g.fillText(ch.name.replace("BBC ", ""), 256, 400);
+            var url = c.toDataURL("image/png");
+            lockArtworkCache[ch.id] = [{ src: url, sizes: "512x512", type: "image/png" }];
+          } catch (e) {
+            lockArtworkCache[ch.id] = [];
+          }
+          return lockArtworkCache[ch.id];
+        }
+        function updateMediaSession(ch) {
+          if (!("mediaSession" in navigator) || !window.MediaMetadata) return;
+          try {
+            navigator.mediaSession.metadata = new window.MediaMetadata({
+              title: lockEn || ch.name,
+              artist: lockZh || (ch.desc + " · BBC 广播国内版直播"),
+              album: ch.name + " · BBC 广播国内版",
+              artwork: channelArtwork(ch)
+            });
+            navigator.mediaSession.setActionHandler("play", function () {
+              if (current && state === "paused") onCard(current);
+            });
+            navigator.mediaSession.setActionHandler("pause", function () {
+              wantPlay = false;
+              audio.pause();
+            });
+            try {
+              navigator.mediaSession.setActionHandler("stop", function () {
+                wantPlay = false;
+                audio.pause();
+              });
+            } catch (e2) { /* stop handler is optional */ }
+          } catch (e) { /* lock-screen controls are a bonus, never a blocker */ }
+        }
+        var lockLastAt = 0;
+        function updateLockScreen(en, zh, force) {
+          if (en !== undefined) lockEn = en;
+          if (zh !== undefined) lockZh = zh;
+          var now = Date.now();
+          if (!force && now - lockLastAt < 2500) return;
+          lockLastAt = now;
+          if (current) updateMediaSession(current);
+        }
+
+        /* ============================================================
+           中英字幕：捕获正在播放的音频 -> 设备端语音识别 (Vosk WASM,
+           英文小模型, 流式) -> 英文原句 -> 免费接口中文翻译。
+           识别在 Worker 里跑；模型首次开启时才下载。任何一步失败都
+           如实显示状态，绝不拿节目信息冒充人声字幕，播放不受影响。
+           ============================================================ */
+
+        /* ----- runtime environment detection (v10) -----
+           Whether the microphone can work at all is decided by the
+           embedding frame, not by this page: an iframe without
+           allow="microphone" makes getUserMedia / SpeechRecognition
+           reject without ever showing a prompt, and re-requesting
+           cannot change that. Detect it up front (iframe? secure
+           context? Permissions Policy? permission state?) so the
+           page can say so plainly and never re-request in a loop.
+           Subtitles do not need the mic: the default route taps
+           the live audio itself and recognises it locally (Vosk). */
+        var Env = (function () {
+          var inIframe = false;
+          try { inIframe = window.self !== window.top; }
+          catch (e) { inIframe = true; } // cross-origin top: still framed
+          var secure = !!window.isSecureContext;
+          var policy = document.permissionsPolicy ||
+            document.featurePolicy || null;
+          function policyAllows(feature) {
+            if (!policy || !policy.allowsFeature) return null;
+            try { return policy.allowsFeature(feature); }
+            catch (e) { return null; }
+          }
+          var micPolicy = policyAllows("microphone"); // true|false|null
+          var micPerm = "unknown"; // granted|denied|prompt|unknown
+          var listeners = [];
+          function notify() {
+            listeners.forEach(function (fn) {
+              try { fn(); } catch (e) {}
+            });
+          }
+          if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({ name: "microphone" })
+              .then(function (st) {
+                micPerm = st.state;
+                st.onchange = function () { micPerm = st.state; notify(); };
+                notify();
+              })
+              .catch(function () { /* Safari: name unsupported */ });
+          }
+          // "" = mic may be requested; otherwise why it cannot work.
+          function micBlockedReason() {
+            if (micPolicy === false) return "policy";
+            if (!secure) return "insecure";
+            if (!navigator.mediaDevices ||
+                !navigator.mediaDevices.getUserMedia) {
+              return inIframe ? "policy" : "unsupported";
+            }
+            if (micPerm === "denied") return "denied";
+            return "";
+          }
+          function micBlockedText() {
+            var reason = micBlockedReason();
+            if (reason === "policy") {
+              return "麦克风被内嵌框架禁止：当前页面运行在 iframe 里，" +
+                "框架的 Permissions Policy 没有给本页 microphone 权限，" +
+                "点多少次都不会弹窗、也不会授权——不是你没点允许。" +
+                "字幕默认走不依赖麦克风的直播音频捕获（Vosk 本地识别）；" +
+                "要用麦克风路线，请把本页部署到独立 HTTPS 地址后在 " +
+                "Safari / Chrome 顶层打开。";
+            }
+            if (reason === "insecure") {
+              return "当前不是安全上下文（非 HTTPS），浏览器禁用麦克风。" +
+                "请用 HTTPS 地址打开本页；字幕的直播音频捕获路线不受影响。";
+            }
+            if (reason === "denied") {
+              return "麦克风权限已被浏览器拒绝，不会再弹窗询问。" +
+                "请在浏览器站点设置里把麦克风改回「询问/允许」后再点按钮；" +
+                "在此之前字幕走不依赖麦克风的直播音频捕获。";
+            }
+            if (reason === "unsupported") {
+              return "此浏览器不支持麦克风识别（无 getUserMedia）。" +
+                "字幕走不依赖麦克风的直播音频捕获；要用麦克风请换 Safari / Chrome。";
+            }
+            return "";
+          }
+          function summary() {
+            return "运行环境：" + (inIframe ? "iframe 内嵌框架" : "顶层页面") +
+              " · 安全上下文" + (secure ? "是" : "否") +
+              " · 麦克风策略" + (micPolicy === true ? "允许" :
+                micPolicy === false ? "被框架禁止" : "未知") +
+              " · 麦克风权限" + ({ granted: "已授权", denied: "已拒绝",
+                prompt: "待询问", unknown: "未知" }[micPerm] || micPerm);
+          }
+          return {
+            inIframe: inIframe,
+            secure: secure,
+            micPolicy: function () { return micPolicy; },
+            micPerm: function () { return micPerm; },
+            micBlockedReason: micBlockedReason,
+            micBlockedText: micBlockedText,
+            summary: summary,
+            onChange: function (fn) { listeners.push(fn); }
+          };
+        })();
+
+        var Subs = (function () {
+          // Recognition library: bundled with the page (assets/vosk.js,
+          // same bytes as the npm release, SRI-checked) so it loads from
+          // the same host as the page itself. CDN mirrors stay as backup;
+          // npmmirror is usually fastest from mainland China.
+          // Domestic build: same-origin first, domestic npmmirror as the
+          // only backup. No foreign CDN anywhere in the loading path.
+          // Same-origin copy is patched for v3 (marker Vosk.bbcPatchedV3):
+          // the worker no longer persists the 71MB extracted model to
+          // IndexedDB, model bytes are transferred straight into the
+          // worker, and worker errors reject instead of hanging (upstream
+          // createModel only listened for "load", so every init failure
+          // surfaced as a 90s "识别初始化超时" with capture stuck at 0s).
+          // v4 (marker Vosk.bbcPatchedV4): Embind built its wrappers
+          // and every function/method invoker by evaluating generated
+          // code strings via the Function constructor, which this
+          // page's CSP (script-src * 'unsafe-inline' 'wasm-unsafe-eval'
+          // data: blob:, no 'unsafe-eval') refuses - v3 died in wasm
+          // init with "Refused to evaluate a string as JavaScript".
+          // The patched worker replaces all three codegen sites
+          // (createNamedFunction, craftInvokerFunction, emval method
+          // callers) with generic closures and never evaluates a
+          // string. Wasm itself is fine under 'wasm-unsafe-eval'.
+          // The npmmirror backup below is unpatched upstream and
+          // cannot init under this CSP; it only loads if the
+          // same-origin copy itself fails to fetch.
+          // The npmmirror backup is the unpatched upstream build, hence
+          // its own SRI; initModel() detects the marker and falls back
+          // to the old blob-URL hand-off if the backup ever loads.
+          var LIB_URLS = [
+            { url: "assets/vosk.js?v=9",
+              sri: "sha384-q/W1c95KJ4rAInqHTfkZqm2W9qlozupV9VGFEoA87Bq2ESmcWbjSrnXYhWnciSXs" },
+            { url: "https://cdn.npmmirror.com/packages/vosk-browser/0.0.8/files/dist/vosk.js",
+              sri: "sha384-nqyY8clHf93uBYFkgkACShMTuvE3U57yXSJaf0Ws+XgzcoUe6OB/1BiOfHqKOWeg" }
+          ];
+          // Model (vosk-model-small-en-us-0.15.tar.gz, 41,184,862 bytes)
+          // is bundled with the page. History: foreign mirrors all
+          // stalled on the user's network (v4); v5 split it into 9
+          // parallel 4.8MB fetches with a 25s stall watchdog and
+          // all-or-nothing failure, which also failed on his phone.
+          // v6: 42 chunks of ~1MB, at most 2 in flight, 60s stall
+          // timeout per chunk, 3 retries per chunk, each finished
+          // chunk cached so a retry resumes instead of restarting.
+          // Chunk URLs carry ?v=6 to bypass any stale HTTP cache;
+          // new m6- names avoid colliding with the v5 chunk names.
+          var MODEL_BYTES = 41184862;
+          var CHUNK_BYTES = 1000000;
+          var CHUNK_COUNT = Math.ceil(MODEL_BYTES / CHUNK_BYTES); // 42
+          function chunkPath(i) {
+            return "assets/m6-" + (i < 10 ? "0" : "") + i + ".bin";
+          }
+          function chunkSize(i) {
+            return Math.min(CHUNK_BYTES, MODEL_BYTES - i * CHUNK_BYTES);
+          }
+          var MODEL_CACHE_KEY = "assets/vosk-model.bin";
+          var MODEL_CACHE = "bbc-subs-model-v2";
+          var CHUNK_CACHE = "bbc-subs-chunks-v6";
+          // Domestic build: only the domestic HF mirror as backup; the
+          // foreign GitHub/Hugging Face lines just burn a minute each
+          // on a mainland connection.
+          var MIRROR_LINES = [
+            { url: "https://hf-mirror.com/zzzlll/vosk-model-small-en-us-0.15/resolve/main/vosk-model-small-en-us-0.15.tar.gz", label: "备用线路 HF 国内镜像" }
+          ];
+          var TARGET_RATE = 16000;
+
+          var panel = document.getElementById("subs");
+          var statusEl = document.getElementById("subsStatus");
+          var progressBar = document.getElementById("subsProgressBar");
+          var switchBtn = document.getElementById("subsSwitch");
+          var retryBtn2 = document.getElementById("subsRetry");
+          var linesEl = document.getElementById("subsLines");
+          var emptyEl = document.getElementById("subsEmpty");
+          var diagEl = document.getElementById("subsDiag");
+          var diagLiveEl = document.getElementById("subsDiagLive");
+          var segBtn = document.getElementById("segBtn");
+          var micRow = document.getElementById("micRow");
+          var micBtn = document.getElementById("micBtn");
+          var nativeBtn = document.getElementById("nativeBtn");
+          var subsMoreBtn = document.getElementById("subsMoreBtn");
+          var subsMore = document.getElementById("subsMore");
+          subsMoreBtn.addEventListener("click", function () {
+            var open = subsMore.hidden;
+            subsMore.hidden = !open;
+            subsMoreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+            subsMoreBtn.textContent = open ? "收起" : "设置";
+          });
+
+          var envBanner = document.getElementById("envBanner");
+          var envBannerText = document.getElementById("envBannerText");
+          var envBannerDismissed = false;
+          document.getElementById("envBannerClose")
+            .addEventListener("click", function () {
+              envBannerDismissed = true;
+              envBanner.hidden = true;
+            });
+          // Plain-language environment banner (v10 items 1-3): if the
+          // embedding frame forbids the microphone, say so once at
+          // the top instead of letting mic buttons fail silently.
+          function updateEnvBanner() {
+            if (envBannerDismissed) { envBanner.hidden = true; return; }
+            var blocked = Env.micBlockedText();
+            if (blocked) {
+              envBannerText.innerHTML = "<strong>麦克风不可用（框架限制）：</strong>";
+              envBannerText.appendChild(document.createTextNode(blocked));
+              envBanner.hidden = false;
+            } else if (Env.inIframe) {
+              envBannerText.innerHTML = "<strong>内嵌框架中运行：</strong>";
+              envBannerText.appendChild(document.createTextNode(
+                "当前页面在 iframe 里，麦克风策略" +
+                (Env.micPolicy() === true ? "允许" : "未明确禁止") +
+                "。字幕优先走不依赖麦克风的直播音频捕获；" +
+                "麦克风只在你明确点麦克风按钮时请求一次。"));
+              envBanner.hidden = false;
+            } else {
+              envBanner.hidden = true;
+            }
+          }
+          Env.onChange(function () {
+            updateEnvBanner();
+            refreshNativeBtn();
+            setDiag("");
+          });
+          updateEnvBanner();
+
+          // Record CSP blocks (e.g. connect-src in an embedding
+          // frame refusing BBC segment / translation reads) so one
+          // diag screenshot names the exact directive and host.
+          var cspNote = "";
+          document.addEventListener("securitypolicyviolation",
+            function (e) {
+              var uri = String(e.blockedURI || "").slice(0, 90);
+              cspNote = "安全策略拦截：" +
+                (e.effectiveDirective || e.violatedDirective || "") +
+                (uri ? " " + uri : "");
+              if (enabled) diagTick();
+            });
+
+          var enabled = false;
+          var phase = "off"; // off | loading | ready | listening | paused | error
+          var model = null;
+          var recognizer = null;
+          var loadGeneration = 0;
+          var activeControllers = []; // AbortControllers of in-flight downloads
+          var modelBlob = null;      // downloaded model, kept for the session
+
+          /* ----- browser-native route detection -----
+             SpeechRecognition (Chrome desktop/Android) listens to the
+             MICROPHONE only; no web API feeds a media element's audio
+             into it, and Chrome's Live Caption UI is not exposed to
+             pages. So native recognition is an opt-in "mic hears the
+             speakers" route, never the silent default. The Translator
+             API (Chrome built-in AI) works on text, so when present
+             it is used first for the Chinese line. On iOS webviews
+             neither exists and the model route is the only one. */
+          var NativeSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+          var hasTranslator = !!window.Translator;
+          var route = "model"; // model | native
+          var nativeRec = null;
+          var nativeWanted = false;
+          var nativeRunning = false;  // SR actually capturing
+          var nativeStarting = false; // one mic request in flight
+          var lastDiag = "";
+
+          function routeLabel() {
+            var rec = route === "native"
+              ? "浏览器原生识别（麦克风听外放）"
+              : "模型识别（直接听直播音频" + (modelBlob || recognizer ? "，模型已下好" : "，首次需下载") + "）";
+            var tr = hasTranslator
+              ? "Chrome 内置翻译优先，其次多线路竞速"
+              : "词霸/Google/MyMemory 多线路竞速，失败显示离线词义";
+            var nativeNote = NativeSR
+              ? "此浏览器支持原生识别"
+              : "此浏览器无原生识别（如微信/iPhone 内置浏览器），只能走模型路线";
+            if (/MicroMessenger/i.test(navigator.userAgent)) {
+              nativeNote += "；当前在微信内，字幕受限时请用 Safari/Chrome";
+            }
+            return "当前路线：" + rec + " · 翻译：" + tr + "。" + nativeNote +
+              "。" + Env.summary() + "。";
+          }
+
+          function setDiag(extra) {
+            if (extra) lastDiag = extra;
+            diagEl.textContent = routeLabel() + (lastDiag ? " " + lastDiag : "");
+          }
+
+          function refreshNativeBtn() {
+            segBtn.hidden = !(enabled && route === "model");
+            if (!NativeSR) { nativeBtn.hidden = true; return; }
+            nativeBtn.hidden = false;
+            nativeBtn.disabled = nativeStarting;
+            if (Env.micBlockedReason() && route !== "native") {
+              nativeBtn.textContent = "麦克风被框架禁止（原生识别不可用，点看说明）";
+              return;
+            }
+            nativeBtn.textContent = nativeStarting
+              ? "正在请求麦克风…请在弹窗点允许"
+              : route === "native" && nativeRunning
+              ? "切回模型识别（直接听直播音频）"
+              : route === "native"
+              ? "开始浏览器原生识别（麦克风听外放）"
+              : "改用浏览器原生识别（麦克风听外放，免下载模型）";
+          }
+
+          // Audio capture graph (created once, only after subtitles are enabled;
+          // before that playback is completely untouched).
+          var actx = null;
+          var graphReady = false;
+          var graphFailed = false;
+          var accum = [];        // Float32Array chunks at context sample rate
+          var accumSamples = 0;
+
+          var partialEl = null;
+          var partialStartedAt = 0;
+          var suppressFinalUntil = 0;
+          var stickToBottom = true;
+          var feedingSince = 0;      // when playback (re)started with subs on
+          var lastSoundAt = 0;       // last captured chunk that wasn't digital silence
+          var silenceWarned = false;
+          // Capture route: "element" = WebAudio tap on the player;
+          // "segment" = fetch HLS segments ourselves, extract AAC,
+          // decode and feed the recognizer (bypasses the iOS native
+          // HLS silence). Auto-switches when the tap hears only silence.
+          var captureMode = "element"; // element | segment | mic
+          var micStream = null;      // getUserMedia stream when mic route on
+          var micRequesting = false; // one getUserMedia request in flight
+          var micNodes = null;       // {source, processor, mute} kept referenced
+          var graphNodes = null;     // element-tap nodes, kept referenced so
+                                     // Safari/Chrome cannot GC the processor
+          var probeNote = "";        // cross-origin probe result for diag
+          var probeDone = false;
+          var captureModeManual = false; // user picked a route by hand
+          var capturedSec = 0;       // audio tapped while recognizer ready
+          var audibleSec = 0;        // of that, not digital silence
+          var fedSec = 0;            // audio handed to the recognizer
+          var lastPartialText = "";
+          var lastPartialAt = 0;
+          var diagTimer = null;
+          var seg = null;            // segment-route state when active
+          var fedFragKeys = {};      // fragments already fed, so a
+                                     // pause/resume never replays one
+          var fragBuffer = [];       // last fragments hls.js downloaded
+                                     // for playback (payload copies),
+                                     // so switching to segment mode can
+                                     // start from audio already on device
+
+          linesEl.addEventListener("scroll", function () {
+            stickToBottom =
+              linesEl.scrollHeight - linesEl.scrollTop - linesEl.clientHeight < 90;
+          });
+
+          function setPhase(next, message) {
+            phase = next;
+            panel.setAttribute("data-state", next);
+            statusEl.textContent = message;
+            statusEl.classList.toggle("is-error", next === "error");
+            switchBtn.setAttribute("aria-pressed", enabled ? "true" : "false");
+          }
+
+          function refreshPhase() {
+            if (!enabled) { setPhase("off", "首次开启需下载约 41MB 模型（本站同源分片），建议 Wi-Fi"); return; }
+            if (phase === "loading" || phase === "error") return;
+            if (route === "native") {
+              if (nativeStarting) {
+                setPhase("ready", "正在请求麦克风…请在弹窗点允许");
+              } else if (!nativeRunning) {
+                setPhase("ready", "原生识别未开始 · 点下面按钮开始麦克风识别");
+              } else if (state === "playing") {
+                setPhase("listening", "原生识别中 · 请外放播放，麦克风在听声音");
+              } else if (state === "paused") {
+                setPhase("paused", "已暂停，继续播放后接着识别");
+              } else {
+                setPhase("ready", "原生识别就绪，播放频道后开始识别");
+              }
+              return;
+            }
+            if (!recognizer) return;
+            if (state === "playing") {
+              setPhase("listening", captureMode === "mic"
+                ? "麦克风识别中 · 请外放播放，音量开大"
+                : captureMode === "segment"
+                ? "分片识别中 · 字幕比声音晚几秒到十几秒"
+                : "识别中 · 字幕比声音晚几秒");
+            } else if (state === "paused") {
+              setPhase("paused", "已暂停，继续播放后接着识别");
+            } else {
+              setPhase("ready", "模型就绪，播放频道后开始识别");
+            }
+          }
+
+          function ensureContext() {
+            if (actx) { ensureGraphRunning(); return true; }
+            try {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) throw new Error("no AudioContext");
+              actx = new AC();
+              ensureGraphRunning();
+              return true;
+            } catch (e) {
+              return false;
+            }
+          }
+
+          // The MediaElementSource tap is created only once audio is
+          // actually playing: creating it before a source is set (or
+          // before native HLS starts) is a known way to get a tap
+          // that outputs silence forever on iOS. The AudioContext
+          // itself is created in the switch-tap gesture above.
+          function ensureGraph() {
+            if (graphReady) { ensureGraphRunning(); return true; }
+            if (graphFailed) return false;
+            if (!ensureContext()) { graphFailed = true; return false; }
+            if (state !== "playing") return true; // deferred to startCapture
+            try {
+              var source = actx.createMediaElementSource(audio);
+              source.connect(actx.destination);
+              var processor = actx.createScriptProcessor(4096, 1, 1);
+              var mute = actx.createGain();
+              mute.gain.value = 0;
+              source.connect(processor);
+              processor.connect(mute);
+              mute.connect(actx.destination);
+              processor.onaudioprocess = onAudioProcess;
+              graphNodes = { source: source, processor: processor, mute: mute };
+              graphReady = true;
+              ensureGraphRunning();
+              return true;
+            } catch (e) {
+              graphFailed = true;
+              return false;
+            }
+          }
+
+          // captureStream tap: for channels with no direct MP3 line
+          // (6 Music etc.) the player is on native HLS, where a
+          // MediaElementSource tap is digital silence and JS segment
+          // reads fail in this page (v5/v6 phone tests). Capturing
+          // the element's own output stream is a different path that
+          // does not reroute playback; if it also yields silence the
+          // watchdog falls back to segment reading.
+          var streamTap = null; // {stream, source, processor}
+          function ensureStreamTap() {
+            if (!ensureContext()) return false;
+            var capture = audio.captureStream || audio.mozCaptureStream;
+            if (!capture) return false;
+            if (streamTap) {
+              var tracks = streamTap.stream.getAudioTracks();
+              if (tracks.length && tracks[0].readyState === "live") {
+                ensureGraphRunning();
+                return true;
+              }
+              try { streamTap.source.disconnect(); } catch (e) {}
+              try { streamTap.processor.disconnect(); } catch (e) {}
+              streamTap = null;
+            }
+            try {
+              var stream = capture.call(audio);
+              if (!stream || !stream.getAudioTracks().length) return false;
+              var source = actx.createMediaStreamSource(stream);
+              var processor = actx.createScriptProcessor(4096, 1, 1);
+              var mute = actx.createGain();
+              mute.gain.value = 0;
+              source.connect(processor);
+              processor.connect(mute);
+              mute.connect(actx.destination);
+              processor.onaudioprocess = onAudioProcess;
+              streamTap = { stream: stream, source: source, processor: processor };
+              ensureGraphRunning();
+              return true;
+            } catch (e) {
+              return false;
+            }
+          }
+
+          function ensureGraphRunning() {
+            if (actx && actx.state === "suspended") {
+              var p = actx.resume();
+              if (p && p.catch) p.catch(function () {});
+            }
+          }
+
+          function onAudioProcess(event) {
+            if (!enabled || !recognizer || state !== "playing") return;
+            if (captureMode !== "element" && captureMode !== "mic") return;
+            var input = event.inputBuffer.getChannelData(0);
+            // Some browsers hand WebAudio a silent copy of an HLS stream.
+            // If we capture only digital silence while playing, say so
+            // honestly instead of pretending to listen.
+            var sumSquares = 0;
+            for (var i = 0; i < input.length; i += 4) {
+              sumSquares += input[i] * input[i];
+            }
+            capturedSec += input.length / actx.sampleRate;
+            if (sumSquares / (input.length / 4) > 1e-7) {
+              audibleSec += input.length / actx.sampleRate;
+              lastSoundAt = Date.now();
+              if (silenceWarned) { silenceWarned = false; refreshPhase(); }
+            }
+            accum.push(new Float32Array(input));
+            accumSamples += input.length;
+            if (accumSamples >= actx.sampleRate * 0.3) flushAudio();
+          }
+
+          function flushAudio() {
+            if (!accumSamples || !recognizer) { accum = []; accumSamples = 0; return; }
+            var merged = new Float32Array(accumSamples);
+            var offset = 0;
+            for (var i = 0; i < accum.length; i++) {
+              merged.set(accum[i], offset);
+              offset += accum[i].length;
+            }
+            accum = [];
+            accumSamples = 0;
+            var down = downsample(merged, actx.sampleRate, TARGET_RATE);
+            fedSec += down.length / TARGET_RATE;
+            try {
+              recognizer.acceptWaveformFloat(down, TARGET_RATE);
+            } catch (e) { /* a dropped chunk only costs a word or two */ }
+          }
+
+          // Box-filter decimation: averages each output sample's input window,
+          // which is a decent anti-alias filter for speech at 16 kHz.
+          function downsample(input, fromRate, toRate) {
+            if (fromRate === toRate) return input;
+            var ratio = fromRate / toRate;
+            var outLength = Math.floor(input.length / ratio);
+            var out = new Float32Array(outLength);
+            for (var i = 0; i < outLength; i++) {
+              var start = Math.floor(i * ratio);
+              var end = Math.min(input.length, Math.floor((i + 1) * ratio));
+              var sum = 0;
+              for (var j = start; j < end; j++) sum += input[j];
+              out[i] = sum / Math.max(1, end - start);
+            }
+            return out;
+          }
+
+          function loadLibrary() {
+            if (window.Vosk && window.Vosk.createModel) return Promise.resolve();
+            var failures = [];
+            var attempt = function (idx) {
+              if (idx >= LIB_URLS.length) {
+                return Promise.reject(new Error(
+                  "识别库下载失败（" + failures.join("；") + "）"));
+              }
+              var url = LIB_URLS[idx].url;
+              var label = url.indexOf("http") === 0
+                ? url.split("/")[2] : "本站";
+              statusEl.textContent = "正在下载识别库（" + label + "，约 5.8MB）…";
+              return new Promise(function (resolve, reject) {
+                var script = document.createElement("script");
+                var timer = setTimeout(function () {
+                  script.remove();
+                  reject(new Error(label + " 超时60秒"));
+                }, 60000);
+                script.src = url;
+                script.integrity = LIB_URLS[idx].sri;
+                // crossOrigin only for remote lines: on same-origin it
+                // can make some webviews demand CORS headers the static
+                // host does not send. Integrity still guards the bytes.
+                if (url.indexOf("http") === 0) script.crossOrigin = "anonymous";
+                script.onload = function () {
+                  clearTimeout(timer);
+                  if (window.Vosk && window.Vosk.createModel) resolve();
+                  else reject(new Error(label + " 加载后不可用"));
+                };
+                script.onerror = function () {
+                  clearTimeout(timer);
+                  reject(new Error(label + " 加载错误（网络/HTTP/校验）"));
+                };
+                document.head.appendChild(script);
+              }).catch(function (err) {
+                failures.push(err.message);
+                setDiag("识别库：" + failures.join("；") + "。");
+                return attempt(idx + 1);
+              });
+            };
+            return attempt(0);
+          }
+
+          function mb(bytes) { return (bytes / 1048576).toFixed(1); }
+
+          function setProgress(received, total, note) {
+            var pct = total ? Math.min(100, Math.round(received / total * 100)) : 0;
+            if (progressBar) progressBar.style.width = pct + "%";
+            statusEl.textContent =
+              "正在下载识别模型 " + mb(received) + "/" + mb(total || MODEL_BYTES) +
+              "MB（" + pct + "%）" + (note ? " · " + note : "");
+          }
+
+          function downloadFrom(url, generation, lineLabel) {
+            var controller = window.AbortController ? new AbortController() : null;
+            if (controller) activeControllers.push(controller);
+            var lastChunkAt = Date.now();
+            var watchdog = setInterval(function () {
+              if (Date.now() - lastChunkAt > 60000 && controller) controller.abort();
+            }, 2000);
+            var opts = {};
+            if (controller) opts.signal = controller.signal;
+            return fetch(url, opts).then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              var total = parseInt(res.headers.get("Content-Length"), 10) || MODEL_BYTES;
+              if (!res.body || !res.body.getReader) {
+                setProgress(0, total, lineLabel);
+                return res.arrayBuffer().then(function (buf) {
+                  return new Blob([buf], { type: "application/gzip" });
+                });
+              }
+              var reader = res.body.getReader();
+              var chunks = [];
+              var received = 0;
+              var startedAt = Date.now();
+              var pump = function () {
+                return reader.read().then(function (r) {
+                  if (generation !== loadGeneration) {
+                    try { reader.cancel(); } catch (e) {}
+                    throw new Error("cancelled");
+                  }
+                  if (r.done) return new Blob(chunks, { type: "application/gzip" });
+                  chunks.push(r.value);
+                  received += r.value.length;
+                  lastChunkAt = Date.now();
+                  var secs = Math.max(1, (Date.now() - startedAt) / 1000);
+                  setProgress(received, total,
+                    lineLabel + " · " + mb(received / secs) + "MB/s");
+                  return pump();
+                });
+              };
+              return pump();
+            }).then(function (blob) {
+              clearInterval(watchdog);
+              if (blob.size < MODEL_BYTES * 0.9) throw new Error("模型文件不完整");
+              return blob;
+            }).catch(function (err) {
+              clearInterval(watchdog);
+              throw err;
+            });
+          }
+
+          // Same-origin chunked download, built for slow links:
+          // ~1MB chunks, at most 2 in flight, each chunk retried up to
+          // 3 times with a 60s no-data stall timeout, each finished
+          // chunk stored in Cache Storage so any later retry resumes
+          // from what already arrived. One chunk failing after its
+          // retries stops the queue but keeps the cached chunks; the
+          // error names the chunk and the exact failure.
+          function describeFetchError(err, stalled) {
+            if (stalled) return "超时（60秒无数据）";
+            if (!err) return "未知错误";
+            if (err.name === "AbortError") return "被中断";
+            return "网络错误（" + (err.message || err.name || "fetch 失败") + "）";
+          }
+
+          function openChunkCache() {
+            if (!window.caches) return Promise.resolve(null);
+            return caches.open(CHUNK_CACHE).catch(function () { return null; });
+          }
+
+          function fetchChunkOnce(i, generation, attempt, onBytes) {
+            var controller = window.AbortController ? new AbortController() : null;
+            if (controller) activeControllers.push(controller);
+            var stalled = false;
+            var lastByteAt = Date.now();
+            var watchdog = setInterval(function () {
+              if (Date.now() - lastByteAt > 60000 && controller) {
+                stalled = true;
+                controller.abort();
+              }
+            }, 2000);
+            var opts = {};
+            if (controller) opts.signal = controller.signal;
+            // First try may use HTTP cache; retries bypass it in case
+            // a poisoned/partial cached response caused the failure.
+            if (attempt > 0) opts.cache = "reload";
+            var url = chunkPath(i) + "?v=6";
+            return fetch(url, opts).then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              if (!res.body || !res.body.getReader) {
+                return res.arrayBuffer().then(function (buf) {
+                  onBytes(buf.byteLength);
+                  return new Uint8Array(buf);
+                });
+              }
+              var reader = res.body.getReader();
+              var parts = [];
+              var size = 0;
+              var pump = function () {
+                return reader.read().then(function (r) {
+                  if (generation !== loadGeneration) {
+                    try { reader.cancel(); } catch (e) {}
+                    throw new Error("cancelled");
+                  }
+                  if (r.done) {
+                    var out = new Uint8Array(size);
+                    var off = 0;
+                    parts.forEach(function (p) { out.set(p, off); off += p.length; });
+                    return out;
+                  }
+                  parts.push(r.value);
+                  size += r.value.length;
+                  lastByteAt = Date.now();
+                  onBytes(size);
+                  return pump();
+                });
+              };
+              return pump();
+            }).then(function (bytes) {
+              clearInterval(watchdog);
+              if (bytes.length !== chunkSize(i)) {
+                throw new Error("大小不对（收到 " + bytes.length +
+                  " 字节，应为 " + chunkSize(i) + "）");
+              }
+              return bytes;
+            }).catch(function (err) {
+              clearInterval(watchdog);
+              if (err && (err.message === "cancelled" ||
+                          /^HTTP |^大小不对/.test(err.message))) throw err;
+              throw new Error(describeFetchError(err, stalled));
+            });
+          }
+
+          function downloadChunks(generation) {
+            return openChunkCache().then(function (cache) {
+              var parts = new Array(CHUNK_COUNT);
+              var doneCount = 0;
+              var doneBytes = 0;
+              var inFlightBytes = {}; // chunk index -> bytes so far
+              var startedAt = Date.now();
+              var cachedCount = 0;
+
+              function report(note) {
+                var partial = 0;
+                Object.keys(inFlightBytes).forEach(function (k) {
+                  partial += inFlightBytes[k];
+                });
+                var received = doneBytes + partial;
+                var pct = Math.min(100, Math.round(received / MODEL_BYTES * 100));
+                if (progressBar) progressBar.style.width = pct + "%";
+                var secs = Math.max(1, (Date.now() - startedAt) / 1000);
+                statusEl.textContent =
+                  "正在下载识别模型 " + doneCount + "/" + CHUNK_COUNT + " 片 · " +
+                  mb(received) + "/" + mb(MODEL_BYTES) + "MB（" + pct + "%）· 本站线路 · " +
+                  mb(received / secs) + "MB/s" + (note ? " · " + note : "");
+              }
+
+              // First pass: pull whatever a previous attempt cached.
+              var cacheChecks = [];
+              for (var i = 0; i < CHUNK_COUNT; i++) {
+                (function (idx) {
+                  if (!cache) return;
+                  cacheChecks.push(
+                    cache.match(chunkPath(idx)).then(function (res) {
+                      return res ? res.arrayBuffer() : null;
+                    }).then(function (buf) {
+                      if (buf && buf.byteLength === chunkSize(idx)) {
+                        parts[idx] = new Uint8Array(buf);
+                        doneCount += 1;
+                        doneBytes += buf.byteLength;
+                        cachedCount += 1;
+                      }
+                    }).catch(function () {})
+                  );
+                })(i);
+              }
+
+              return Promise.all(cacheChecks).then(function () {
+                if (generation !== loadGeneration) throw new Error("cancelled");
+                if (cachedCount > 0) {
+                  setDiag("已从缓存续传 " + cachedCount + "/" + CHUNK_COUNT + " 片。");
+                }
+                report(cachedCount ? "续传中" : "");
+
+                var queue = [];
+                for (var i = 0; i < CHUNK_COUNT; i++) {
+                  if (!parts[i]) queue.push(i);
+                }
+                var failure = null;
+
+                function fetchWithRetries(idx) {
+                  var attempt = 0;
+                  var tryOnce = function () {
+                    if (generation !== loadGeneration) {
+                      return Promise.reject(new Error("cancelled"));
+                    }
+                    if (failure) return Promise.reject(failure);
+                    return fetchChunkOnce(idx, generation, attempt, function (n) {
+                      inFlightBytes[idx] = n;
+                      report("");
+                    }).then(function (bytes) {
+                      delete inFlightBytes[idx];
+                      parts[idx] = bytes;
+                      doneCount += 1;
+                      doneBytes += bytes.length;
+                      report("");
+                      if (cache) {
+                        cache.put(chunkPath(idx), new Response(bytes, {
+                          headers: { "Content-Type": "application/octet-stream" }
+                        })).catch(function () {});
+                      }
+                    }).catch(function (err) {
+                      delete inFlightBytes[idx];
+                      if (err.message === "cancelled") throw err;
+                      attempt += 1;
+                      var detail = "第 " + (idx + 1) + "/" + CHUNK_COUNT +
+                        " 片第 " + attempt + " 次失败：" + err.message;
+                      setDiag(detail + "；已缓存 " + doneCount + "/" +
+                        CHUNK_COUNT + " 片。");
+                      if (attempt > 3) {
+                        failure = new Error(
+                          "第 " + (idx + 1) + "/" + CHUNK_COUNT + " 片下载失败（" +
+                          err.message + "，已重试 3 次）；已缓存 " + doneCount +
+                          "/" + CHUNK_COUNT + " 片，点重试从断点续传");
+                        failure.chunkIndex = idx;
+                        failure.cachedCount = doneCount;
+                        failure.httpStatus = /^HTTP /.test(err.message);
+                        throw failure;
+                      }
+                      report("第 " + (idx + 1) + " 片重试中");
+                      var backoff = [1000, 3000, 6000][attempt - 1] || 6000;
+                      return new Promise(function (resolve) {
+                        setTimeout(resolve, backoff);
+                      }).then(tryOnce);
+                    });
+                  };
+                  return tryOnce();
+                }
+
+                // Two workers draining the queue: enough parallelism
+                // to hide latency, not enough to choke a slow link.
+                function worker() {
+                  if (failure || generation !== loadGeneration) {
+                    return Promise.resolve();
+                  }
+                  var idx = queue.shift();
+                  if (idx === undefined) return Promise.resolve();
+                  return fetchWithRetries(idx).then(worker, function (err) {
+                    if (err.message === "cancelled") throw err;
+                    // failure is recorded; other worker winds down.
+                  });
+                }
+
+                return Promise.all([worker(), worker()]).then(function () {
+                  if (generation !== loadGeneration) throw new Error("cancelled");
+                  if (failure) throw failure;
+                  var blob = new Blob(parts, { type: "application/gzip" });
+                  if (blob.size !== MODEL_BYTES) {
+                    throw new Error("模型拼接大小不对（" + blob.size +
+                      " 字节，应为 " + MODEL_BYTES + "）");
+                  }
+                  return blob;
+                });
+              });
+            });
+          }
+
+          function cachedModel() {
+            if (!window.caches) return Promise.resolve(null);
+            return caches.open(MODEL_CACHE).then(function (cache) {
+              return cache.match(MODEL_CACHE_KEY);
+            }).then(function (res) {
+              return res ? res.blob() : null;
+            }).then(function (blob) {
+              return blob && blob.size >= MODEL_BYTES * 0.9 ? blob : null;
+            }).catch(function () { return null; });
+          }
+
+          function storeModel(blob) {
+            if (!window.caches) return;
+            caches.open(MODEL_CACHE).then(function (cache) {
+              return cache.put(MODEL_CACHE_KEY, new Response(blob, {
+                headers: { "Content-Type": "application/gzip" }
+              }));
+            }).catch(function () { /* cache is a bonus, never a blocker */ });
+          }
+
+          // Returns { blob, url } where url is a mirror for the
+          // direct-load fallback if the blob hand-off fails.
+          function downloadModel(generation) {
+            return cachedModel().then(function (blob) {
+              if (blob) {
+                setProgress(blob.size, blob.size, "已用缓存");
+                return { blob: blob, url: MIRROR_LINES[0].url };
+              }
+              return downloadChunks(generation).then(function (blob) {
+                storeModel(blob);
+                setDiag("模型 " + CHUNK_COUNT + " 片全部下好并缓存。");
+                return { blob: blob, url: MIRROR_LINES[0].url };
+              }).catch(function (err) {
+                if (generation !== loadGeneration || err.message === "cancelled") {
+                  throw err;
+                }
+                // Chunks partially cached: surface the exact failure
+                // and let retry resume. Only when same-origin assets
+                // look unreachable at all (HTTP error, nothing cached)
+                // is it worth burning time on the foreign mirrors.
+                if (!err.httpStatus || err.cachedCount > 0) throw err;
+                setDiag("本站分片不可达（" + err.message + "），改试备用线路。");
+                var failures = [];
+                var tryMirror = function (idx) {
+                  if (generation !== loadGeneration) throw new Error("cancelled");
+                  if (idx >= MIRROR_LINES.length) {
+                    throw new Error("本站分片不可达（" + err.message +
+                      "），备用线路也失败（" + failures.join("；") + "）");
+                  }
+                  var line = MIRROR_LINES[idx];
+                  setProgress(0, MODEL_BYTES, line.label);
+                  return downloadFrom(line.url, generation, line.label)
+                    .then(function (blob) {
+                      storeModel(blob);
+                      return { blob: blob, url: line.url };
+                    })
+                    .catch(function (merr) {
+                      if (generation !== loadGeneration ||
+                          merr.message === "cancelled") throw merr;
+                      failures.push(line.label + "：" +
+                        describeFetchError(merr, false));
+                      statusEl.textContent = line.label + "卡住了，换下一条…";
+                      return tryMirror(idx + 1);
+                    });
+                };
+                return tryMirror(0);
+              });
+            });
+          }
+
+          // Kill a model and its worker outright. model.terminate()
+          // alone only posts a message; a worker stuck in init keeps
+          // chewing memory next to the next attempt if not hard-killed.
+          function killModel(m) {
+            if (!m) return;
+            try { m.terminate(); } catch (e) {}
+            try { if (m.worker) m.worker.terminate(); } catch (e) {}
+          }
+          var initModelRef = null; // model currently initializing
+          function createModelManaged(url, bytes, ms) {
+            return new Promise(function (resolve, reject) {
+              var m;
+              try {
+                m = new window.Vosk.Model(url, -2, bytes || undefined);
+              } catch (e) {
+                reject(e);
+                return;
+              }
+              initModelRef = m;
+              var settled = false;
+              var timer = setTimeout(function () {
+                finish(new Error("识别初始化超时（" +
+                  Math.round(ms / 1000) + "秒）"));
+              }, ms);
+              function finish(err) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                if (initModelRef === m) initModelRef = null;
+                if (err) { killModel(m); reject(err); }
+                else resolve(m);
+              }
+              m.on("load", function (msg) {
+                if (msg && msg.result) finish(null);
+                else finish(new Error("模型加载失败"));
+              });
+              // Upstream createModel never listened for "error", so a
+              // failed init hung until the page timeout and the real
+              // reason was lost. Surface it immediately.
+              m.on("error", function (msg) {
+                finish(new Error((msg && msg.error) || "识别初始化出错"));
+              });
+              if (m.worker && m.worker.addEventListener) {
+                m.worker.addEventListener("error", function (ev) {
+                  finish(new Error("识别 Worker 出错：" +
+                    ((ev && ev.message) || "未知")));
+                });
+              }
+            });
+          }
+          function initModel(got) {
+            if (window.Vosk.bbcPatchedV3 && got.blob && got.blob.arrayBuffer) {
+              // Patched library: transfer the model bytes straight
+              // into the worker. No blob-URL fetch inside the worker
+              // (unreliable in Safari workers) and a stable model
+              // name, so nothing accumulates anywhere.
+              return got.blob.arrayBuffer().then(function (buf) {
+                return createModelManaged(
+                  "vosk-model-small-en-us-0.15.tar.gz", buf, 75000);
+              });
+            }
+            // Unpatched backup library: old blob-URL hand-off.
+            var url = got.blob ? URL.createObjectURL(got.blob) : got.url;
+            return createModelManaged(url, null, 75000);
+          }
+
+          function startLoading() {
+            var generation = ++loadGeneration;
+            setPhase("loading", "正在准备字幕模型…");
+            if (progressBar) progressBar.style.width = "0%";
+
+            var libReady = loadLibrary();
+            var modelReady = modelBlob
+              ? Promise.resolve({ blob: modelBlob, url: MIRROR_LINES[0].url })
+              : downloadModel(generation);
+
+            Promise.all([libReady, modelReady])
+              .then(function (both) {
+                if (generation !== loadGeneration) return null;
+                var got = both[1];
+                if (got.blob) modelBlob = got.blob;
+                statusEl.textContent =
+                  "模型下好了，正在初始化识别（解压模型，约需十几秒）…";
+                if (progressBar) progressBar.style.width = "100%";
+                return initModel(got)
+                  .catch(function (initErr) {
+                    if (generation !== loadGeneration) throw new Error("cancelled");
+                    var why = initErr && initErr.message
+                      ? initErr.message : "未知";
+                    setDiag("模型已下好但本地初始化失败（" + why +
+                      "），改从备用线路直连加载。");
+                    statusEl.textContent = "本地初始化没成（" + why +
+                      "），改从备用线路直连加载…";
+                    return createModelManaged(got.url, null, 120000);
+                  });
+              })
+              .then(function (loadedModel) {
+                if (!loadedModel || generation !== loadGeneration) {
+                  if (loadedModel) { try { loadedModel.terminate(); } catch (e) {} }
+                  return;
+                }
+                model = loadedModel;
+                recognizer = new model.KaldiRecognizer(TARGET_RATE);
+                recognizer.on("partialresult", onPartial);
+                recognizer.on("result", onFinal);
+                recognizer.on("error", function () {
+                  if (enabled) setPhase("error", "识别出错，点重试重新加载模型。");
+                });
+                phase = "ready";
+                setDiag("模型就绪。");
+                if (state === "playing") startCapture();
+                refreshPhase();
+              })
+              .catch(function (err) {
+                if (generation !== loadGeneration) return;
+                if (err && err.message === "cancelled") return;
+                var detail = err && err.message ? err.message : "网络问题";
+                setDiag("失败详情：" + detail + "。");
+                failLoad(generation,
+                  "字幕加载失败：" + detail +
+                  "。检查网络后点重试（已下的片会续传）。播放不受影响。");
+              });
+          }
+
+          function failLoad(generation, message) {
+            if (generation !== loadGeneration) return;
+            if (initModelRef) { killModel(initModelRef); initModelRef = null; }
+            if (model) { killModel(model); model = null; }
+            recognizer = null;
+            setMp3Mode(false);
+            if (enabled) setPhase("error", message);
+          }
+
+          /* ----- native (microphone) recognition route -----
+             The microphone is requested ONLY from an explicit click
+             on a mic button (nativeBtn / micBtn), exactly once per
+             click. Nothing auto-starts or auto-restarts it: every
+             SpeechRecognition.start() is a fresh mic request, and
+             where Chrome does not persist the grant (local file /
+             embedded frame — the v8 report) the old auto-restart
+             on onend re-prompted "Allow" over and over. */
+          function startNative() {
+            if (!NativeSR) return false;
+            if (Env.micBlockedReason()) {
+              // Framework forbids the mic: explain, never request.
+              setDiag(Env.micBlockedText());
+              updateEnvBanner();
+              return false;
+            }
+            if (nativeRunning || nativeStarting) return true;
+            stopNative();
+            nativeWanted = true;
+            nativeStarting = true;
+            refreshNativeBtn();
+            var rec;
+            try {
+              rec = new NativeSR();
+            } catch (e) {
+              return false;
+            }
+            nativeRec = rec;
+            rec.lang = "en-US";
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.onstart = function () {
+              if (nativeRec !== rec) return;
+              nativeStarting = false;
+              nativeRunning = true;
+              refreshNativeBtn();
+              refreshPhase();
+            };
+            rec.onresult = function (event) {
+              if (!enabled || route !== "native") return;
+              var interim = "";
+              for (var i = event.resultIndex; i < event.results.length; i++) {
+                var r = event.results[i];
+                var text = r[0] ? r[0].transcript : "";
+                if (r.isFinal) {
+                  if (text.trim()) onFinal({ result: { text: text } });
+                } else {
+                  interim += text;
+                }
+              }
+              if (interim.trim()) onPartial({ result: { partial: interim } });
+            };
+            rec.onerror = function (event) {
+              if (nativeRec !== rec) return;
+              nativeStarting = false;
+              nativeRunning = false;
+              var code = event && event.error ? event.error : "unknown";
+              // no-speech/aborted: recognition is ending; onend
+              // marks it stopped and waits for an explicit click.
+              // Never restart here — that re-requests the mic.
+              if (code === "no-speech" || code === "aborted") {
+                refreshNativeBtn();
+                return;
+              }
+              // Fatal for this route (mic denied, service unreachable
+              // — Chrome recognition needs Google's speech service):
+              // say so and fall back to the model route automatically.
+              nativeWanted = false;
+              nativeRec = null;
+              var why = {
+                "not-allowed": Env.micBlockedText() ||
+                  "麦克风权限被拒绝（或被内嵌框架的 Permissions Policy 禁止，不会弹窗）",
+                "service-not-allowed": "浏览器不允许使用原生识别服务",
+                "network": "原生识别服务连不上（Chrome 识别需联网到 Google，国内多半要代理）",
+                "audio-capture": "找不到麦克风"
+              }[code] || ("原生识别出错：" + code);
+              setDiag("原生识别不可用：" + why + "，已自动落回模型路线。");
+              route = "model";
+              refreshNativeBtn();
+              if (enabled) {
+                if (recognizer) { phase = "ready"; if (state === "playing") startCapture(); refreshPhase(); }
+                else startLoading();
+              }
+            };
+            rec.onend = function () {
+              if (nativeRec !== rec) return;
+              nativeRec = null;
+              nativeStarting = false;
+              nativeRunning = false;
+              // Chrome stops after pauses. Do NOT restart: each
+              // start() re-requests the microphone and re-prompts
+              // where the grant is not persisted (v8 bug). Stop
+              // and let the user click the mic button to resume.
+              if (nativeWanted && enabled && route === "native") {
+                nativeWanted = false;
+                phase = "ready";
+                setDiag("原生识别已被浏览器自动结束。不会自动再请求麦克风，点下面按钮再开始一次。");
+              }
+              refreshNativeBtn();
+              refreshPhase();
+            };
+            try {
+              rec.start();
+            } catch (e) {
+              nativeStarting = false;
+              nativeWanted = false;
+              if (nativeRec === rec) nativeRec = null;
+              refreshNativeBtn();
+              return false;
+            }
+            phase = "ready";
+            setDiag("正在请求麦克风（只请求这一次）：若弹窗请点允许，并外放播放。授权后不会重复弹窗。");
+            refreshNativeBtn();
+            refreshPhase();
+            return true;
+          }
+
+          function stopNative() {
+            nativeWanted = false;
+            nativeRunning = false;
+            nativeStarting = false;
+            if (nativeRec) {
+              var rec = nativeRec;
+              nativeRec = null;
+              try { rec.stop(); } catch (e) {}
+            }
+            refreshNativeBtn();
+          }
+
+          // Subtitle mode plays the channel's direct MP3 line (when
+          // it has one) so the WebAudio tap hears real audio; see
+          // the mp3 note on the channel. Switching reloads the
+          // current channel onto the right line; turning subtitles
+          // off reloads back to the chosen HLS quality.
+          function setMp3Mode(on) {
+            if (subsWantMp3 === on) return;
+            subsWantMp3 = on;
+            if (current && current.mp3 &&
+                (state === "playing" || state === "loading")) {
+              var onMp3 = attemptUrl === current.mp3;
+              if (on !== onMp3) {
+                setDiag(on
+                  ? "开字幕：正在切到直连 MP3 线路捕获识别，声音会短暂中断一下。"
+                  : "关字幕：正在切回所选码率线路。");
+                load(current);
+              }
+            }
+          }
+
+          function enable() {
+            enabled = true;
+            if (route === "model") setMp3Mode(true);
+            setDiag("");
+            startDiagTick();
+            if (route === "native") {
+              // Opening subtitles is not a mic request. Wait for an
+              // explicit click on the mic button below.
+              phase = "ready";
+              refreshNativeBtn();
+              setDiag("已选浏览器原生识别。麦克风只在你点下面按钮时请求一次，点「开始浏览器原生识别」开始。");
+              refreshPhase();
+              return;
+            }
+            if (!window.Worker || !window.WebAssembly) {
+              setPhase("error", "这个浏览器不支持设备端语音识别（缺 WebAssembly/Worker），字幕不可用。");
+              return;
+            }
+            ensureContext();
+            if (recognizer) {
+              phase = "ready";
+              if (state === "playing") startCapture();
+              refreshPhase();
+            }
+            else startLoading();
+          }
+
+          function disable() {
+            enabled = false;
+            setMp3Mode(false);
+            loadGeneration += 1;   // cancel any in-flight model load
+            if (initModelRef) { killModel(initModelRef); initModelRef = null; }
+            activeControllers.forEach(function (c) {
+              try { c.abort(); } catch (e) {}
+            });
+            activeControllers = [];
+            stopNative();
+            stopMic();
+            micRow.hidden = true;
+            if (captureMode === "mic") captureMode = "element";
+            stopSegmentRoute();
+            fragBuffer = [];
+            fedFragKeys = {};
+            stopDiagTick();
+            updateLockScreen("", "", true);
+            accum = [];
+            accumSamples = 0;
+            clearPartial();
+            setPhase("off", route === "native"
+              ? "已关闭。原生识别路线免下载模型，打开即用（需麦克风听外放）"
+              : "首次开启需下载约 41MB 模型（本站同源分片），建议 Wi-Fi");
+            setDiag("");
+          }
+
+          switchBtn.addEventListener("click", function () {
+            if (enabled) disable();
+            else enable();
+          });
+          retryBtn2.addEventListener("click", function () {
+            if (!enabled) return;
+            if (route === "native") {
+              setDiag("麦克风只在点下面按钮时请求一次，点「开始浏览器原生识别」开始。");
+              refreshNativeBtn();
+              return;
+            }
+            if (initModelRef) { killModel(initModelRef); initModelRef = null; }
+            if (model) { killModel(model); model = null; }
+            recognizer = null;
+            setMp3Mode(true);
+            ensureContext();
+            startLoading();
+          });
+          nativeBtn.addEventListener("click", function () {
+            // This button is the explicit mic request for the
+            // native route: one click, one request. While a
+            // request is in flight the button is locked.
+            if (nativeStarting) return;
+            if (Env.micBlockedReason() && !(route === "native" && nativeRunning)) {
+              // Explicit explanation instead of a doomed mic request.
+              envBannerDismissed = false;
+              updateEnvBanner();
+              setDiag(Env.micBlockedText());
+              return;
+            }
+            if (captureMode === "mic") {
+              stopMic(); micRow.hidden = true; captureMode = "element";
+            }
+            if (route === "native" && nativeRunning) {
+              route = "model";
+              stopNative();
+              if (enabled) setMp3Mode(true);
+              refreshNativeBtn();
+              setDiag("已切回模型识别（直接听直播音频）。");
+              if (enabled) {
+                if (recognizer) { phase = "ready"; if (state === "playing") startCapture(); refreshPhase(); }
+                else startLoading();
+              }
+              return;
+            }
+            route = "native";
+            setMp3Mode(false);
+            if (!enabled) enable(); // enable() itself never requests the mic
+            else {
+              loadGeneration += 1;
+              if (initModelRef) { killModel(initModelRef); initModelRef = null; }
+              activeControllers.forEach(function (c) {
+                try { c.abort(); } catch (e) {}
+              });
+              activeControllers = [];
+            }
+            refreshNativeBtn();
+            if (!startNative()) {
+              route = "model";
+              refreshNativeBtn();
+              setDiag("原生识别启动失败，已自动落回模型路线。");
+              if (enabled) {
+                if (recognizer) { phase = "ready"; if (state === "playing") startCapture(); refreshPhase(); }
+                else startLoading();
+              }
+            }
+          });
+          refreshNativeBtn();
+          setDiag("");
+
+          /* ----- subtitle lines ----- */
+
+          function scrollLines() {
+            if (stickToBottom) linesEl.scrollTop = linesEl.scrollHeight;
+          }
+
+          function markLatest() {
+            var lines = linesEl.querySelectorAll(".line");
+            for (var i = 0; i < lines.length; i++) {
+              lines[i].classList.toggle("latest", i === lines.length - 1);
+            }
+            while (lines.length > 40) {
+              linesEl.removeChild(lines[0]);
+              lines = linesEl.querySelectorAll(".line");
+            }
+          }
+
+          function makeLine() {
+            if (emptyEl) { emptyEl.remove(); emptyEl = null; }
+            var el = document.createElement("div");
+            el.className = "line";
+            var en = document.createElement("p");
+            en.className = "en";
+            var zh = document.createElement("p");
+            zh.className = "zh pending";
+            zh.textContent = "翻译中…";
+            el.appendChild(en);
+            el.appendChild(zh);
+            linesEl.appendChild(el);
+            return el;
+          }
+
+          function sentenceCase(text) {
+            var t = text.replace(/\s+/g, " ").trim();
+            if (!t) return "";
+            t = t.charAt(0).toUpperCase() + t.slice(1);
+            if (!/[.!?]$/.test(t)) t += ".";
+            return t;
+          }
+
+          function onPartial(message) {
+            if (!enabled) return;
+            var text = message && message.result ? message.result.partial : "";
+            if (!text) return;
+            lastPartialText = text;
+            lastPartialAt = Date.now();
+            updateLockScreen(sentenceCase(text), "", false);
+            if (!partialEl) {
+              partialEl = makeLine();
+              partialEl.classList.add("partial");
+              partialStartedAt = Date.now();
+            }
+            partialEl.querySelector(".en").textContent = sentenceCase(text);
+            markLatest();
+            scrollLines();
+            // Long monologues: force a sentence break so translation keeps up.
+            if (recognizer &&
+                (text.length > 240 || Date.now() - partialStartedAt > 18000)) {
+              try { recognizer.retrieveFinalResult(); } catch (e) {}
+            }
+          }
+
+          function clearPartial() {
+            if (partialEl) { partialEl.remove(); partialEl = null; }
+            markLatest();
+          }
+
+          function onFinal(message) {
+            var text = message && message.result ? message.result.text : "";
+            if (!enabled || Date.now() < suppressFinalUntil) { clearPartial(); return; }
+            text = sentenceCase(text || "");
+            if (!text) { clearPartial(); return; }
+            var el = partialEl || makeLine();
+            partialEl = null;
+            el.classList.remove("partial");
+            el.querySelector(".en").textContent = text;
+            markLatest();
+            scrollLines();
+            updateLockScreen(text, "", true);
+            translateLine(el, text, 0);
+          }
+
+          /* ----- Chinese translation via free endpoints, in order -----
+             Each endpoint is best-effort; the one that worked last is
+             tried first. If all fail the line says so honestly and is
+             retried once later. The English sentence always stands. */
+          var preferredEndpoint = 0;
+          var translateQueue = [];
+          var translateActive = 0;
+          var translateCache = {};
+          var lastTranslateNote = "";
+
+          // Chrome built-in Translator API (on-device, no network):
+          // raced first when present; any failure falls through to
+          // the free endpoints below.
+          var nativeTranslatorPromise = null;
+          function nativeTranslate(text) {
+            if (!hasTranslator) return Promise.reject(new Error("no Translator"));
+            if (!nativeTranslatorPromise) {
+              var create = function (target) {
+                return window.Translator.create({
+                  sourceLanguage: "en",
+                  targetLanguage: target
+                });
+              };
+              nativeTranslatorPromise = Promise.resolve()
+                .then(function () {
+                  if (window.Translator.availability) {
+                    return window.Translator.availability({
+                      sourceLanguage: "en", targetLanguage: "zh-Hans"
+                    }).then(function (a) {
+                      if (a === "unavailable") throw new Error("Translator unavailable");
+                    });
+                  }
+                })
+                .then(function () { return create("zh-Hans"); })
+                .catch(function () { return create("zh"); })
+                .catch(function (err) {
+                  nativeTranslatorPromise = null;
+                  throw err;
+                });
+            }
+            return nativeTranslatorPromise.then(function (translator) {
+              return translator.translate(text);
+            }).then(function (out) {
+              if (!out) throw new Error("Translator empty");
+              return out;
+            });
+          }
+
+          // Transport: fetch first, XHR as the alternate path. In
+          // some embedded frames one is blocked while the other
+          // gets through (the BBC segment saga, v4-v7); a CORS or
+          // CSP refusal must not by itself kill the Chinese line.
+          function fetchWithTimeout(url, ms) {
+            if (window.AbortController) {
+              var controller = new AbortController();
+              var timer = setTimeout(function () { controller.abort(); }, ms);
+              return fetch(url, {
+                signal: controller.signal,
+                credentials: "omit",
+                mode: "cors",
+                referrerPolicy: "no-referrer"
+              }).then(
+                function (res) { clearTimeout(timer); return res; },
+                function (err) { clearTimeout(timer); throw err; }
+              );
+            }
+            return fetch(url, { credentials: "omit", mode: "cors" });
+          }
+          function xhrJson(url, ms) {
+            return new Promise(function (resolve, reject) {
+              var xhr = new XMLHttpRequest();
+              xhr.open("GET", url, true);
+              xhr.withCredentials = false;
+              xhr.timeout = ms;
+              xhr.onload = function () {
+                if (xhr.status < 200 || xhr.status >= 300) {
+                  reject(new Error("HTTP " + xhr.status));
+                  return;
+                }
+                try { resolve(JSON.parse(xhr.responseText)); }
+                catch (e) { reject(e); }
+              };
+              xhr.onerror = function () { reject(new Error("XHR 网络错误")); };
+              xhr.ontimeout = function () { reject(new Error("XHR 超时")); };
+              xhr.send();
+            });
+          }
+          function getJson(url, ms) {
+            return fetchWithTimeout(url, ms).then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              return res.json();
+            }).catch(function (err) {
+              if (/^HTTP \d+$/.test(err && err.message || "")) throw err;
+              return xhrJson(url, ms);
+            });
+          }
+
+          // Endpoints, each verified 2026-12-31 to answer with
+          // Access-Control-Allow-Origin: * :
+          // 1) Iciba （金山词霸） via SimplyTranslate (domestic engine);
+          // 2) Google clients5 (dict-chrome-ex) — CORS-open, unlike
+          //    some gtx responses;
+          // 3) MyMemory (free quota);
+          // 4) Google gtx last (needs a proxy from the mainland).
+          // They are raced with a stagger (below), so one blocked
+          // or slow endpoint no longer delays or kills the Chinese.
+          var ENDPOINTS = [
+            { name: "词霸", run: function (text) {
+              var url = "https://simplytranslate.org/api/translate/?engine=iciba&from=en&to=zh-CN&text=" +
+                encodeURIComponent(text);
+              return getJson(url, 7000).then(function (data) {
+                var out = data && data.translated_text;
+                if (!out) throw new Error("iciba empty");
+                return out;
+              });
+            } },
+            { name: "Google", run: function (text) {
+              var url = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=zh-CN&q=" +
+                encodeURIComponent(text);
+              return getJson(url, 7000).then(function (data) {
+                var out = "";
+                if (Array.isArray(data)) {
+                  out = typeof data[0] === "string" ? data[0]
+                    : (data[0] || []).map(function (p) {
+                        return (p && p[0]) || "";
+                      }).join("");
+                }
+                if (!out) throw new Error("clients5 empty");
+                return out;
+              });
+            } },
+            { name: "MyMemory", run: function (text) {
+              var url = "https://api.mymemory.translated.net/get?q=" +
+                encodeURIComponent(text) + "&langpair=en%7Czh-CN";
+              return getJson(url, 7000).then(function (data) {
+                var out = data && data.responseData && data.responseData.translatedText;
+                if (!out || /MYMEMORY WARNING/i.test(out) ||
+                    String(data.responseStatus) !== "200") {
+                  throw new Error("mymemory quota");
+                }
+                return out;
+              });
+            } },
+            { name: "Google gtx", run: function (text) {
+              var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=" +
+                encodeURIComponent(text);
+              return getJson(url, 6000).then(function (data) {
+                var parts = (data && data[0]) || [];
+                var out = parts.map(function (p) { return p[0] || ""; }).join("");
+                if (!out) throw new Error("gtx empty");
+                return out;
+              });
+            } }
+          ];
+
+          // Offline gloss fallback (v10 item 6): if every network
+          // endpoint is blocked (CORS / frame CSP / mainland
+          // reachability), the Chinese line still shows a keyword
+          // gloss from this built-in mini-dictionary instead of
+          // going blank, and the network retry replaces it later.
+          var GLOSS = {
+            government:"政府", prime:"首相的", minister:"部长", president:"总统",
+            election:"选举", vote:"投票", parliament:"议会", policy:"政策",
+            police:"警察", court:"法院", law:"法律", war:"战争", peace:"和平",
+            attack:"袭击", killed:"被杀", dead:"死亡", death:"死亡", injured:"受伤",
+            hospital:"医院", health:"健康", disease:"疾病", virus:"病毒",
+            vaccine:"疫苗", doctor:"医生", patient:"病人", climate:"气候",
+            weather:"天气", rain:"雨", flood:"洪水", fire:"火", earthquake:"地震",
+            storm:"风暴", energy:"能源", oil:"石油", gas:"天然气", price:"价格",
+            prices:"价格", market:"市场", economy:"经济", growth:"增长",
+            inflation:"通胀", bank:"银行", money:"钱", tax:"税", jobs:"就业",
+            work:"工作", workers:"工人", strike:"罢工", school:"学校",
+            students:"学生", university:"大学", children:"儿童", family:"家庭",
+            people:"人们", man:"男子", woman:"女子", men:"男子", women:"女子",
+            today:"今天", yesterday:"昨天", tomorrow:"明天", morning:"早上",
+            night:"夜晚", week:"周", month:"月", year:"年", years:"年",
+            time:"时间", day:"天", days:"天", world:"世界", country:"国家",
+            city:"城市", town:"城镇", home:"家", house:"房子", water:"水",
+            food:"食物", music:"音乐", song:"歌曲", film:"电影", book:"书",
+            news:"新闻", report:"报告", reports:"报道", says:"说", said:"说",
+            announced:"宣布", announcement:"宣布", plan:"计划", plans:"计划",
+            new:"新", first:"第一", last:"最后", more:"更多", most:"最",
+            big:"大", small:"小", high:"高", low:"低", good:"好", bad:"坏",
+            important:"重要", major:"重大", public:"公众", national:"全国的",
+            international:"国际的", local:"当地的", british:"英国的",
+            britain:"英国", london:"伦敦", england:"英格兰", scotland:"苏格兰",
+            wales:"威尔士", america:"美国", american:"美国的", china:"中国",
+            chinese:"中国的", russia:"俄罗斯", ukraine:"乌克兰", europe:"欧洲",
+            european:"欧洲的", israel:"以色列", gaza:"加沙", india:"印度",
+            leader:"领导人", leaders:"领导人", party:"政党", king:"国王",
+            queen:"女王", royal:"王室的", army:"军队", military:"军事的",
+            soldiers:"士兵", weapons:"武器", nuclear:"核的", security:"安全",
+            safety:"安全", risk:"风险", warning:"警告", emergency:"紧急情况",
+            rescue:"救援", help:"帮助", support:"支持", aid:"援助",
+            deal:"协议", agreement:"协议", talks:"谈判", meeting:"会议",
+            visit:"访问", travel:"旅行", flight:"航班", train:"火车",
+            road:"道路", traffic:"交通", airport:"机场", ship:"船",
+            technology:"科技", internet:"互联网", phone:"电话", computer:"电脑",
+            data:"数据", research:"研究", scientists:"科学家", space:"太空",
+            sport:"体育", football:"足球", team:"球队", game:"比赛",
+            win:"赢", won:"赢了", cup:"杯赛", league:"联赛", player:"球员",
+            players:"球员", goal:"进球", season:"赛季", match:"比赛",
+            art:"艺术", artist:"艺术家", culture:"文化", history:"历史",
+            life:"生活", love:"爱", story:"故事", stories:"故事",
+            change:"变化", changes:"变化", future:"未来", problem:"问题",
+            problems:"问题", question:"问题", questions:"问题", way:"方式",
+            part:"部分", number:"数量", group:"团体", service:"服务",
+            services:"服务", system:"系统", company:"公司", business:"商业",
+            industry:"工业", farmers:"农民", environment:"环境",
+            pollution:"污染", carbon:"碳", emissions:"排放", power:"电力",
+            electricity:"电", transport:"交通", housing:"住房", homes:"住宅",
+            crime:"犯罪", prison:"监狱", arrested:"被捕", investigation:"调查",
+            trial:"审判", victim:"受害者", victims:"受害者", protest:"抗议",
+            protesters:"抗议者", border:"边境", refugees:"难民", migrants:"移民",
+            trade:"贸易", exports:"出口", imports:"进口", debt:"债务",
+            budget:"预算", spending:"支出", costs:"成本", cost:"成本",
+            free:"免费", million:"百万", billion:"十亿", percent:"百分之",
+            half:"一半", many:"许多", several:"几个", thousands:"数千",
+            hundreds:"数百", thousands:"数千", according:"据", officials:"官员",
+            official:"官方的", statement:"声明", decision:"决定",
+            decided:"决定", expected:"预计", likely:"可能", possible:"可能",
+            continue:"继续", continues:"继续", start:"开始", started:"开始",
+            end:"结束", ended:"结束", stop:"停止", stopped:"停止",
+            increase:"增加", increased:"增加了", rise:"上升", rising:"上升",
+            fall:"下降", falling:"下降", drop:"下降", dropped:"下降了",
+            record:"纪录", level:"水平", levels:"水平", rate:"比率",
+            rates:"比率", figures:"数据", show:"显示", shows:"显示",
+            found:"发现", find:"发现", call:"呼吁", called:"呼吁",
+            calls:"呼吁", demand:"要求", demands:"要求", promise:"承诺",
+            promised:"承诺", hope:"希望", fears:"担忧", fear:"担忧",
+            concerns:"关切", concern:"关切", crisis:"危机", pressure:"压力",
+            action:"行动", actions:"行动", effort:"努力", efforts:"努力",
+            campaign:"活动", charity:"慈善机构", community:"社区",
+            communities:"社区", area:"地区", areas:"地区", region:"地区",
+            north:"北部", south:"南部", east:"东部", west:"西部",
+            northern:"北部的", southern:"南部的", central:"中部的",
+            capital:"首都", street:"街道", streets:"街道", building:"建筑",
+            buildings:"建筑", river:"河", sea:"海", coast:"海岸",
+            island:"岛", land:"土地", ground:"地面", air:"空气",
+            temperature:"气温", temperatures:"气温", snow:"雪", wind:"风",
+            winds:"风", heat:"高温", cold:"寒冷", summer:"夏天", winter:"冬天",
+            spring:"春天", autumn:"秋天", animals:"动物",
+            dog:"狗", cat:"猫", bird:"鸟", birds:"鸟", tree:"树", trees:"树",
+            garden:"花园", park:"公园", shop:"商店", shops:"商店",
+            restaurant:"餐厅", hotel:"酒店", station:"车站", bus:"公交车",
+            car:"汽车", cars:"汽车", driver:"司机", passengers:"乘客",
+            journey:"旅程", holiday:"假期", holidays:"假期", festival:"节日",
+            christmas:"圣诞节", birthday:"生日", wedding:"婚礼",
+            programme:"节目", programmes:"节目", show:"节目", radio:"广播",
+            television:"电视", audience:"听众/观众", listeners:"听众",
+            interview:"采访", guest:"嘉宾", guests:"嘉宾", presenter:"主持人",
+            forecast:"预报", sunny:"晴", cloudy:"多云",
+            showers:"阵雨", thunder:"雷", lightning:"闪电", fog:"雾",
+            frost:"霜冻", ice:"冰", dry:"干燥", wet:"潮湿", warm:"温暖",
+            cool:"凉爽", mild:"温和", degrees:"度", celsius:"摄氏"
+          };
+          function glossFallback(text) {
+            var words = String(text).toLowerCase()
+              .replace(/[^a-z' ]/g, " ").split(/\s+/);
+            var out = [], seen = {};
+            words.forEach(function (w) {
+              var g = GLOSS[w];
+              if (g && !seen[g]) { seen[g] = true; out.push(g); }
+            });
+            if (out.length >= 2) {
+              return "（离线词义参考）" + out.slice(0, 14).join(" · ");
+            }
+            return "（中文翻译暂不可用，英文不受影响）";
+          }
+
+          function translateLine(el, text, attempt) {
+            translateQueue.push({ el: el, text: text, attempt: attempt });
+            pumpTranslateQueue();
+          }
+
+          function pumpTranslateQueue() {
+            while (translateActive < 3 && translateQueue.length) {
+              var job = translateQueue.shift();
+              translateActive += 1;
+              runTranslation(job).then(function () {
+                translateActive -= 1;
+                pumpTranslateQueue();
+              });
+            }
+          }
+
+          // Staggered race: the preferred route starts at once, the
+          // next joins after 2.2s if nothing has answered, and so
+          // on. First success wins; only if every route fails does
+          // the line fall back to the offline gloss + later retry.
+          function raceTranslation(text) {
+            var routes = [];
+            if (hasTranslator) {
+              routes.push({ name: "Chrome 内置翻译", idx: -1,
+                run: function () { return nativeTranslate(text); } });
+            }
+            var order = [preferredEndpoint];
+            for (var i = 0; i < ENDPOINTS.length; i++) {
+              if (i !== preferredEndpoint) order.push(i);
+            }
+            order.forEach(function (idx) {
+              routes.push({ name: ENDPOINTS[idx].name, idx: idx,
+                run: function () { return ENDPOINTS[idx].run(text); } });
+            });
+            return new Promise(function (resolve, reject) {
+              var settled = false, launched = 0, failures = 0;
+              function launch() {
+                if (settled || launched >= routes.length) return;
+                var route = routes[launched];
+                launched += 1;
+                route.run().then(function (out) {
+                  if (settled) return;
+                  settled = true;
+                  if (route.idx >= 0) preferredEndpoint = route.idx;
+                  lastTranslateNote = route.name + " 成功";
+                  resolve(out);
+                }, function (err) {
+                  failures += 1;
+                  if (settled) return;
+                  if (failures >= routes.length) {
+                    lastTranslateNote = "全部线路失败（" +
+                      ((err && err.message) || "网络") + "），已显示离线词义";
+                    reject(err);
+                  } else if (launched < routes.length) {
+                    launch();
+                  }
+                });
+              }
+              launch();
+              [2200, 4400, 6600].forEach(function (ms) {
+                setTimeout(launch, ms);
+              });
+            });
+          }
+
+          function runTranslation(job) {
+            var cached = translateCache[job.text];
+            var work = cached ? Promise.resolve(cached)
+              : raceTranslation(job.text);
+            return work.then(function (zh) {
+              translateCache[job.text] = zh;
+              var zhEl = job.el.querySelector(".zh");
+              if (zhEl) {
+                zhEl.textContent = zh;
+                zhEl.classList.remove("pending");
+              }
+              updateLockScreen(job.text, zh, true);
+              scrollLines();
+            }).catch(function () {
+              var zhEl = job.el.querySelector(".zh");
+              if (zhEl) {
+                zhEl.textContent = glossFallback(job.text);
+                zhEl.classList.remove("pending");
+              }
+              if (job.attempt < 2) {
+                setTimeout(function () {
+                  if (job.el.isConnected) {
+                    translateLine(job.el, job.text, job.attempt + 1);
+                  }
+                }, job.attempt === 0 ? 20000 : 60000);
+              }
+            });
+          }
+
+
+          /* ----- capture routing + diagnostics -----
+             Why two routes: the model, the downsampling and the
+             recognizer were verified end-to-end against the real
+             BBC stream (English sentences come out). What fails on
+             phones is the tap: a MediaElementSource fed by native
+             HLS in iOS webviews commonly outputs digital silence
+             while playback itself is audible, so the recognizer
+             was fed silence and no partial ever appeared. The
+             segment route fetches the same HLS segments directly
+             (the Akamai pool sends CORS *), extracts the AAC,
+             decodes it and feeds the recognizer — no tap involved. */
+
+          /* ----- microphone fallback (model hears the speakers) -----
+             Phone evidence v4-v7: JS reads of the BBC stream are
+             blocked in this page (fetch/XHR playlist errors, 0
+             segments, hls.js falls back to system HLS) and the
+             system-HLS element tap is digital silence. The routes
+             that do not need JS stream reads are the direct-MP3
+             element tap (World Service) and the microphone hearing
+             loudspeaker playback. Mic is opt-in via the button that
+             appears when capture hears nothing; it feeds the same
+             Vosk recognizer, so subtitles/translation are unchanged. */
+          function showMicFallback(reason) {
+            if (!enabled || route !== "model") return;
+            var wasHidden = micRow.hidden;
+            micRow.hidden = false;
+            if (Env.micBlockedReason()) {
+              micBtn.textContent = "麦克风被框架禁止（点看说明）· 字幕走直播音频捕获";
+              if (wasHidden) setDiag(Env.micBlockedText());
+              return;
+            }
+            if (reason && wasHidden) setDiag(reason);
+          }
+          function stopMic() {
+            if (micStream) {
+              micStream.getTracks().forEach(function (t) {
+                try { t.stop(); } catch (e) {}
+              });
+              micStream = null;
+            }
+            if (micNodes) {
+              try { micNodes.source.disconnect(); } catch (e) {}
+              try { micNodes.processor.disconnect(); } catch (e) {}
+              micNodes = null;
+            }
+            micBtn.textContent = "改用麦克风听外放识别（请外放播放）";
+          }
+          function startMicRoute() {
+            if (Env.micBlockedReason()) {
+              // Never send a request the frame will silently refuse.
+              envBannerDismissed = false;
+              updateEnvBanner();
+              micRow.hidden = false;
+              micBtn.textContent = "麦克风被框架禁止（点看说明）· 字幕走直播音频捕获";
+              setDiag(Env.micBlockedText());
+              return;
+            }
+            // One request per explicit click: ignore repeat clicks
+            // while the permission prompt is up, and reuse an
+            // already-authorized live stream instead of asking again.
+            if (micRequesting) return;
+            if (micStream && micStream.getAudioTracks().some(function (t) {
+                  return t.readyState === "live";
+                })) {
+              captureMode = "mic";
+              micRow.hidden = false;
+              micBtn.textContent = "麦克风识别中（外放播放）· 点按停用";
+              refreshPhase();
+              return;
+            }
+            if (!navigator.mediaDevices ||
+                !navigator.mediaDevices.getUserMedia) {
+              setDiag("此浏览器不支持麦克风识别。请在 Safari 打开本页，或切 World Service 用直连 MP3 捕获。");
+              return;
+            }
+            ensureContext();
+            if (!actx) {
+              setDiag("麦克风识别需要 WebAudio，此浏览器不支持。");
+              return;
+            }
+            ensureGraphRunning();
+            micRequesting = true;
+            micBtn.disabled = true;
+            micBtn.textContent = "正在请求麦克风…请在弹窗点允许";
+            setDiag("正在请求麦克风权限（只请求这一次）…请允许，并外放播放、音量开大。");
+            navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: false, noiseSuppression: false,
+                       autoGainControl: true }
+            }).then(function (stream) {
+              micRequesting = false;
+              micBtn.disabled = false;
+              if (!enabled || route !== "model") {
+                stream.getTracks().forEach(function (t) { t.stop(); });
+                micBtn.textContent = "改用麦克风听外放识别（请外放播放）";
+                return;
+              }
+              stopMic();
+              stopSegmentRoute();
+              micStream = stream;
+              var source = actx.createMediaStreamSource(stream);
+              var processor = actx.createScriptProcessor(4096, 1, 1);
+              var mute = actx.createGain();
+              mute.gain.value = 0;
+              source.connect(processor);
+              processor.connect(mute);
+              mute.connect(actx.destination);
+              processor.onaudioprocess = onAudioProcess;
+              micNodes = { source: source, processor: processor, mute: mute };
+              // If the mic track ends on its own (device removed,
+              // permission revoked), stop and wait for an explicit
+              // click — never re-request automatically.
+              stream.getAudioTracks().forEach(function (t) {
+                t.onended = function () {
+                  if (micStream !== stream) return;
+                  stopMic();
+                  captureMode = "element";
+                  captureModeManual = false;
+                  micRow.hidden = false;
+                  micBtn.textContent = "麦克风已停 · 点按重新开始";
+                  setDiag("麦克风已停，不会自动再请求。点按钮可重新开始一次。");
+                  refreshPhase();
+                };
+              });
+              captureMode = "mic";
+              captureModeManual = true;
+              capturedSec = 0;
+              audibleSec = 0;
+              feedingSince = Date.now();
+              micRow.hidden = false;
+              micBtn.textContent = "麦克风识别中（外放播放）· 点按停用";
+              setDiag("已改用麦克风听外放识别：请外放播放、音量开大，戴耳机听不到。");
+              ensureGraphRunning();
+              refreshPhase();
+              diagTick();
+            }).catch(function (err) {
+              micRequesting = false;
+              micBtn.disabled = false;
+              micRow.hidden = false;
+              micBtn.textContent = "麦克风未授权 · 点按再试一次";
+              var why = err && err.name === "NotAllowedError"
+                ? (Env.micBlockedText() ||
+                   "麦克风权限被拒绝，或被内嵌框架的 Permissions Policy 禁止（这种情况下不会弹窗，重复点也不会授权）")
+                : "麦克风不可用：" + ((err && err.message) || err);
+              setDiag(why + "。不会自动重试；字幕继续走不依赖麦克风的直播音频捕获，或把本页部署到独立 HTTPS 地址后在 Safari 打开再用麦克风。");
+            });
+          }
+          micBtn.addEventListener("click", function () {
+            if (micRequesting) return;
+            if (captureMode === "mic" && micStream) {
+              stopMic();
+              captureMode = "element";
+              captureModeManual = false;
+              micRow.hidden = true;
+              setDiag("已停用麦克风识别，回到播放器捕获。");
+              if (state === "playing" && recognizer) startCapture();
+              refreshPhase();
+            } else {
+              startMicRoute();
+            }
+          });
+
+          // One tiny cross-origin probe when segment reading fails,
+          // so a single diag screenshot tells whether cross-origin
+          // fetch is blocked generally or only the BBC host is.
+          function runProbe() {
+            if (probeDone || !window.fetch) return;
+            probeDone = true;
+            fetchWithTimeout(
+              "https://simplytranslate.org/api/translate/?engine=iciba&from=en&to=zh-CN&text=hello",
+              8000
+            ).then(function (r) {
+              probeNote = "跨域探测：翻译接口可达（HTTP " + r.status +
+                "），BBC 分片直读被拦属线路/主机问题";
+            }).catch(function (e) {
+              probeNote = "跨域探测：翻译接口也不可达（" +
+                ((e && e.message) || "失败") + "），页面跨域请求整体受限";
+            });
+          }
+
+          // Non-microphone capture first (v10 item 5). Priority:
+          // 1) World Service direct-MP3 element tap (hears exactly
+          //    what is playing, iPhone included);
+          // 2) fragments hls.js already downloaded for playback
+          //    (no extra request, no tap, no mic) — this now wins
+          //    over the stream tap on iPhone too, where the tap
+          //    was the silent dead end in v7;
+          // 3) system/native HLS: read the HLS segments directly
+          //    (works on an independent HTTPS deployment; BBC
+          //    sends CORS *), with the element stream tap as the
+          //    mutual fallback via the diag watchdog;
+          // 4) microphone only if the user explicitly picks it.
+          var streamTapTried = false;
+          function startCapture() {
+            if (!enabled || route !== "model" || !recognizer) return;
+            if (captureMode === "mic" && micStream) { refreshPhase(); return; }
+            if (current && current.mp3 && attemptUrl === current.mp3 &&
+                captureMode !== "segment") {
+              captureMode = "element";
+              stopSegmentRoute();
+              if (!ensureGraph() || graphFailed) {
+                setDiag("播放器音频捕获不可用，改走分片直读识别（不依赖麦克风）。");
+                captureMode = "segment";
+                startSegmentRoute();
+              } else {
+                setDiag("字幕走直连 MP3 线路捕获识别（与正在听的声音同步，不依赖麦克风）；关字幕后自动切回所选码率。");
+              }
+              refreshPhase();
+              return;
+            }
+            if (captureModeManual && captureMode === "element") {
+              // User explicitly picked the player tap.
+              stopSegmentRoute();
+              if (!graphReady && !ensureStreamTap()) ensureGraph();
+              refreshPhase();
+              return;
+            }
+            if (attemptMode === "hls") {
+              captureMode = "segment";
+              setDiag("字幕优先识别播放器已下载的分片（不依赖麦克风、不另拉流），比声音晚几秒。");
+              segBtn.textContent = "切回播放器捕获识别";
+              startSegmentRoute();
+              refreshPhase();
+              return;
+            }
+            // System playback (iPhone native HLS, WeChat): the
+            // element tap is digital silence there, so read the
+            // segments directly first. If JS reads are blocked by
+            // the embedding frame, the watchdog tries the element
+            // stream tap, then keeps segment retries going and
+            // explains the mic situation instead of looping.
+            captureMode = "segment";
+            setDiag("当前是系统播放（iPhone 原生 HLS 等），字幕走分片直读识别（不依赖麦克风）；独立 HTTPS 打开时此路线可直接读 BBC 分片。");
+            segBtn.textContent = "切回播放器捕获识别";
+            startSegmentRoute();
+            refreshPhase();
+          }
+
+          function startDiagTick() {
+            stopDiagTick();
+            diagLiveEl.hidden = false;
+            segBtn.hidden = route !== "model";
+            segBtn.textContent = captureMode === "segment"
+              ? "切回播放器捕获识别"
+              : "字幕没出来？改用分片直读识别";
+            diagTimer = setInterval(diagTick, 1000);
+            diagTick();
+          }
+          function stopDiagTick() {
+            if (diagTimer) { clearInterval(diagTimer); diagTimer = null; }
+            diagLiveEl.hidden = true;
+            segBtn.hidden = true;
+          }
+
+          function diagTick() {
+            if (!enabled) return;
+            // Silence watchdog: 12s tapped, essentially none of it
+            // audible, recognizer ready and playing -> the tap is
+            // the iOS-silence case; switch routes automatically.
+            if (route === "model" && captureMode === "element" &&
+                recognizer && state === "playing" &&
+                audibleSec < 0.5 &&
+                (capturedSec >= 8 ||
+                 (feedingSince && Date.now() - feedingSince > 10000))) {
+              silenceWarned = true;
+              var onMp3Line = current && current.mp3 &&
+                attemptUrl === current.mp3;
+              if (onMp3Line) {
+                // Segment reading is a dead end on this phone (JS
+                // stream reads blocked); keep the MP3 tap running
+                // in case sound arrives late, offer mic meanwhile.
+                capturedSec = 0;
+                feedingSince = Date.now();
+                showMicFallback("直连 MP3 捕获仍无声，已保留捕获；点下面按钮改用麦克风听外放识别，外放播放即可出字幕。");
+              } else if (!streamTapTried && !streamTap && !graphReady && ensureStreamTap()) {
+                streamTapTried = true;
+                capturedSec = 0;
+                audibleSec = 0;
+                feedingSince = Date.now();
+                setDiag("播放器捕获无声，改捕获播放器正在播的音频流识别。");
+              } else {
+                captureMode = "segment";
+                setDiag("播放器捕获到的全是静音（iOS 原生 HLS 常见），分片直读重试中；也可直接点下面按钮用麦克风听外放识别。");
+                segBtn.textContent = "切回播放器捕获识别";
+                startSegmentRoute();
+                showMicFallback();
+                refreshPhase();
+              }
+            }
+            if (route === "model" && captureMode === "segment" &&
+                seg && seg.done === 0 && seg.failures >= 2) {
+              runProbe();
+              if (!streamTapTried && attemptMode !== "hls" &&
+                  !graphReady && ensureStreamTap()) {
+                // JS segment reads are blocked in this frame; try
+                // capturing the element's own output stream once.
+                // If that is silent too, the silence watchdog above
+                // returns to segment reading (streamTapTried stops
+                // the two routes ping-ponging forever).
+                streamTapTried = true;
+                captureMode = "element";
+                stopSegmentRoute();
+                capturedSec = 0;
+                audibleSec = 0;
+                feedingSince = Date.now();
+                setDiag("分片直读被拦（JS 读流失败），改捕获播放器正在播的音频流识别（仍不依赖麦克风）。" +
+                  (cspNote ? cspNote + "。" : ""));
+              } else {
+                showMicFallback("分片直读被拦（JS 读流失败）。" +
+                  (Env.micBlockedReason()
+                    ? "麦克风同时被框架禁止，字幕只能等直播音频捕获通路恢复，或把本页部署到独立 HTTPS 地址打开。"
+                    : "点下面按钮改用麦克风听外放识别，外放播放即可出字幕。"));
+              }
+            }
+            if (audibleSec >= 0.5 && captureMode !== "mic" && !micRequesting) {
+              micRow.hidden = true;
+            }
+            var bits = [];
+            bits.push("播放线路：" + (current && current.mp3 &&
+              attemptUrl === current.mp3 ? "直连MP3（字幕捕获）"
+              : attemptMode === "hls" ? "播放器HLS" : "系统HLS"));
+            bits.push("捕获路线：" + (route === "native" ? "麦克风" :
+              captureMode === "mic" ? "麦克风听外放（模型）" :
+              captureMode === "segment" ? "分片直读" :
+              streamTap ? "播放器音频流" : "播放器捕获"));
+            bits.push(Env.summary());
+            if (cspNote) bits.push(cspNote);
+            if (lastTranslateNote) bits.push("翻译：" + lastTranslateNote);
+            if (probeNote) bits.push(probeNote);
+            bits.push("hls.js：" + (window.Hls && window.Hls.isSupported()
+              ? "可用" : "不可用") +
+              (lastHlsError ? "，最近错误 " + lastHlsError : ""));
+            if (actx) bits.push("音频上下文 " + actx.state + " " +
+              Math.round(actx.sampleRate / 100) / 10 + "kHz");
+            bits.push("已捕获 " + capturedSec.toFixed(0) + " 秒（有声 " +
+              audibleSec.toFixed(0) + " 秒）");
+            bits.push("已喂识别 " + fedSec.toFixed(0) + " 秒");
+            if (route === "model" && !recognizer) {
+              bits.push("识别模型尚未就绪，捕获未开始");
+            }
+            if (seg) bits.push("分片已读 " + seg.done + " 片（" +
+              (seg.mode === "frag" ? "播放器已下载分片" : "XHR直读") +
+              "，队列 " + seg.queue.length +
+              (seg.failures ? "，连续失败 " + seg.failures + " 次" : "") +
+              "）" + (seg.lastError
+                ? "，最近错误：" + (seg.lastStep ? seg.lastStep + " " : "") +
+                  seg.lastError
+                : ""));
+            if (lastPartialText) {
+              bits.push("最近识别（" +
+                Math.max(0, Math.round((Date.now() - lastPartialAt) / 1000)) +
+                " 秒前）：" + lastPartialText.slice(0, 60));
+            } else if (recognizer) {
+              bits.push("尚无识别结果");
+            }
+            diagLiveEl.textContent = "诊断：" + bits.join(" · ") + "。";
+          }
+
+          segBtn.addEventListener("click", function () {
+            if (route !== "model") return;
+            if (captureMode === "mic") { stopMic(); micRow.hidden = true; }
+            captureModeManual = true;
+            if (captureMode === "segment") {
+              captureMode = "element";
+              stopSegmentRoute();
+              capturedSec = 0; audibleSec = 0;
+              setDiag("已切回播放器捕获识别。");
+              segBtn.textContent = "字幕没出来？改用分片直读识别";
+              if (state === "playing") startCapture();
+            } else {
+              captureMode = "segment";
+              setDiag("已改用分片直读识别：直接读直播分片，不依赖播放器捕获。");
+              segBtn.textContent = "切回播放器捕获识别";
+              if (state === "playing" && recognizer) startSegmentRoute();
+            }
+            refreshPhase();
+            diagTick();
+          });
+
+          /* ----- segment route: playlist -> TS -> ADTS AAC -> PCM ----- */
+          // Playlist variants for the XHR route, lightest first:
+          // 128k is plenty for speech. The other variant stays as
+          // the rotation target when one line keeps failing.
+          function playlistUrlsFor(ch) {
+            var urls = channelUrls(ch).filter(function (u) {
+              return /\.m3u8($|\?)/.test(u);
+            });
+            urls.sort(function (a, b) {
+              var la = a.indexOf("audio=128000") !== -1 ? 0 : 1;
+              var lb = b.indexOf("audio=128000") !== -1 ? 0 : 1;
+              return la - lb;
+            });
+            return urls;
+          }
+
+
+          // MPEG-TS -> ADTS: collect audio PES payloads, strip PES
+          // headers; what remains is the raw ADTS AAC stream, which
+          // decodeAudioData accepts. Verified against live BBC
+          // segments (sync bytes ff f1, decodes to 48kHz AAC-LC).
+          function tsToAdts(buf) {
+            var u8 = new Uint8Array(buf);
+            var out = [];
+            var pes = null;
+            function flushPes() {
+              if (!pes) return;
+              var total = 0;
+              pes.forEach(function (c) { total += c.length; });
+              var joined = new Uint8Array(total);
+              var off = 0;
+              pes.forEach(function (c) { joined.set(c, off); off += c.length; });
+              pes = null;
+              if (joined.length < 9) return;
+              var sid = joined[3];
+              if (sid < 0xC0 || sid > 0xDF) return;
+              var headerLen = 9 + joined[8];
+              if (joined.length <= headerLen) return;
+              out.push(joined.subarray(headerLen));
+            }
+            for (var p = 0; p + 188 <= u8.length; p += 188) {
+              if (u8[p] !== 0x47) {
+                var idx = u8.indexOf(0x47, p);
+                if (idx === -1) break;
+                p = idx - 188;
+                continue;
+              }
+              var pusi = (u8[p + 1] & 0x40) !== 0;
+              var pid = ((u8[p + 1] & 0x1F) << 8) | u8[p + 2];
+              var afc = (u8[p + 3] >> 4) & 0x3;
+              if (pid === 0 || afc === 0 || afc === 2) continue;
+              var start = p + 4;
+              if (afc === 3) start += 1 + u8[p + 4];
+              if (start >= p + 188) continue;
+              var payload = u8.subarray(start, p + 188);
+              if (pusi) {
+                if (payload.length >= 4 && payload[0] === 0 &&
+                    payload[1] === 0 && payload[2] === 1) {
+                  flushPes();
+                  pes = [payload.slice()];
+                }
+                // else PMT etc.: ignore, audio PES continues after it
+              } else if (pes) {
+                pes.push(payload.slice());
+              }
+            }
+            flushPes();
+            var total = 0;
+            out.forEach(function (c) { total += c.length; });
+            var res = new Uint8Array(total);
+            var off = 0;
+            out.forEach(function (c) { res.set(c, off); off += c.length; });
+            return res;
+          }
+
+          // XHR, not fetch: hls.js loads the same playlists and
+          // segments over XHR and playback works on the user's
+          // phone, while fetch(..., {cache:"no-store"}) of the same
+          // URLs failed there with "Load failed" and 0 segments
+          // read (v4 phone test; server sends CORS * and answers
+          // 200, verified live). No custom headers: the pool's
+          // Access-Control-Allow-Headers does not include
+          // Cache-Control, so setting it would fail preflight.
+          function xhrLoad(url, responseType) {
+            return new Promise(function (resolve, reject) {
+              var xhr = new XMLHttpRequest();
+              xhr.open("GET", url, true);
+              xhr.withCredentials = false;
+              xhr.responseType = responseType;
+              xhr.timeout = 20000;
+              xhr.onload = function () {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                  resolve(xhr.response);
+                } else {
+                  reject(new Error("HTTP " + xhr.status));
+                }
+              };
+              xhr.onerror = function () {
+                reject(new Error("网络错误（XHR）"));
+              };
+              xhr.ontimeout = function () {
+                reject(new Error("超时20秒（XHR）"));
+              };
+              xhr.send();
+            });
+          }
+
+          function decodeSegmentBuffer(buf) {
+            var adts = tsToAdts(buf);
+            if (!adts.length) {
+              return Promise.reject(new Error("分片里没提取到音频"));
+            }
+            var copy = adts.buffer.slice(
+              adts.byteOffset, adts.byteOffset + adts.byteLength);
+            return new Promise(function (resolve, reject) {
+              var settled = false;
+              function ok(ab) { if (!settled) { settled = true; resolve(ab); } }
+              function bad(e) {
+                if (!settled) {
+                  settled = true;
+                  reject(new Error("解码失败（" +
+                    ((e && e.message) || (e && e.name) || "未知") + "）"));
+                }
+              }
+              try {
+                // Callback form for older Safari, promise form where
+                // available; whichever settles first wins.
+                var pr = actx.decodeAudioData(copy, ok, bad);
+                if (pr && pr.then) pr.then(ok, bad);
+              } catch (e) { bad(e); }
+            });
+          }
+
+          function segFail(step, err) {
+            if (!seg) return;
+            seg.failures += 1;
+            seg.lastStep = step;
+            seg.lastError = (err && err.message) || "未知错误";
+            // Rotate to the other bitrate playlist after repeated
+            // failures instead of stopping: a live subtitle route
+            // that gives up permanently is the v4 failure mode.
+            if (seg.mode === "xhr" && seg.failures >= 3 &&
+                seg.playlists.length > 1) {
+              seg.playlistIdx =
+                (seg.playlistIdx + 1) % seg.playlists.length;
+              seg.playlist = seg.playlists[seg.playlistIdx];
+              seg.seen = {};
+              seg.queue = [];
+              seg.failures = 0;
+              setDiag("分片直读连续失败（" + step + " " + seg.lastError +
+                "），已换另一条码率线路继续重试。");
+            }
+          }
+
+          function segOk() {
+            if (!seg) return;
+            seg.done += 1;
+            seg.failures = 0;
+            seg.lastError = "";
+            seg.lastStep = "";
+          }
+
+          function startSegmentRoute() {
+            if (!current || !recognizer) return;
+            if (seg && seg.channelId === current.id &&
+                (seg.timer || seg.feedTimer)) return;
+            stopSegmentRoute();
+            ensureContext();
+            if (!actx) {
+              setDiag("分片直读需要 WebAudio 解码，此浏览器不支持。");
+              return;
+            }
+            if (seg && seg.channelId === current.id) {
+              // Resume after pause: keep done/seen so segments are
+              // not re-read and sentences not duplicated.
+              seg.mode = attemptMode === "hls" ? "frag" : "xhr";
+              seg.startedAt = Date.now();
+              seg.busy = false;
+              var gen2 = seg.generation;
+              if (seg.mode === "frag") {
+                fragBuffer.filter(function (it) {
+                  return it.channelId === seg.channelId &&
+                    !seg.seenFrag[it.key] && !fedFragKeys[it.key];
+                }).slice(-2).forEach(function (it) {
+                  seg.seenFrag[it.key] = true;
+                  seg.queue.push(it);
+                });
+                seg.feedTimer = setInterval(function () {
+                  pumpFragQueue(gen2);
+                }, 500);
+                pumpFragQueue(gen2);
+              } else {
+                startXhrPolling(gen2);
+              }
+              return;
+            }
+            var generation = (seg ? seg.generation + 1 : 1);
+            seg = {
+              channelId: current.id,
+              // hls.js playback: recognise the fragments it already
+              // downloaded. Native/system playback has no such
+              // fragments, so read them over XHR ourselves.
+              mode: attemptMode === "hls" ? "frag" : "xhr",
+              playlists: playlistUrlsFor(current),
+              playlistIdx: 0,
+              playlist: null,
+              seen: {},
+              seenFrag: {},
+              queue: [],
+              busy: false,
+              done: 0,
+              failures: 0,
+              lastError: "",
+              lastStep: "",
+              timer: null,
+              feedTimer: null,
+              startedAt: Date.now(),
+              lastFragAt: 0,
+              generation: generation
+            };
+            seg.playlist = seg.playlists[0] || null;
+            if (seg.mode === "frag") {
+              // Seed from fragments already downloaded for playback,
+              // newest few only, so subtitles start near what is
+              // being heard instead of replaying the whole buffer.
+              var seed = fragBuffer.filter(function (it) {
+                return it.channelId === seg.channelId &&
+                  !fedFragKeys[it.key];
+              }).slice(-2);
+              seed.forEach(function (it) {
+                seg.seenFrag[it.key] = true;
+                seg.queue.push(it);
+              });
+              seg.feedTimer = setInterval(function () {
+                pumpFragQueue(generation);
+              }, 500);
+              pumpFragQueue(generation);
+            } else {
+              startXhrPolling(generation);
+            }
+          }
+
+          function startXhrPolling(generation) {
+            if (!seg || seg.generation !== generation) return;
+            if (!seg.playlist) {
+              seg.lastStep = "播放列表";
+              seg.lastError = "此频道无 HLS 分片地址";
+              return;
+            }
+            var poll = function () {
+              if (!seg || seg.generation !== generation) return;
+              if (!enabled || captureMode !== "segment" ||
+                  state !== "playing" || !current ||
+                  current.id !== seg.channelId) return;
+              // No cache-bust query (v7): the playlist itself is
+              // max-age=2 and we poll every 4s. Alternate XHR and
+              // fetch after failures, in case one path is blocked
+              // in this page context while the other gets through.
+              var url = seg.playlist;
+              var loadPlaylist = (seg.failures % 2 === 1 && window.fetch)
+                ? fetch(url, { credentials: "omit" }).then(function (r) {
+                    if (!r.ok) throw new Error("HTTP " + r.status + "（fetch）");
+                    return r.text();
+                  })
+                : xhrLoad(url, "text");
+              loadPlaylist
+                .then(function (text) {
+                  if (!seg || seg.generation !== generation) return;
+                  var names = String(text).split(/\r?\n/).filter(
+                    function (line) {
+                      return line && line.charAt(0) !== "#";
+                    });
+                  var base = seg.playlist.replace(/[^/]*$/, "");
+                  var fresh = names.filter(function (n) {
+                    return !seg.seen[n];
+                  });
+                  if (fresh.length > 3) {
+                    // Start/resume near the live edge (playback
+                    // itself lags a few segments), not from the
+                    // playlist head or a stale backlog.
+                    fresh = fresh.slice(-3);
+                    names.forEach(function (n) {
+                      if (fresh.indexOf(n) === -1) seg.seen[n] = true;
+                    });
+                  }
+                  fresh.forEach(function (n) {
+                    seg.seen[n] = true;
+                    seg.queue.push(new URL(n, base).href);
+                  });
+                  // Bound the backlog: if we fall far behind, drop
+                  // old segments rather than transcribe the past.
+                  while (seg.queue.length > 4) seg.queue.shift();
+                  pumpSegments(generation);
+                })
+                .catch(function (err) {
+                  if (seg && seg.generation === generation) {
+                    segFail("播放列表", err);
+                  }
+                });
+            };
+            poll();
+            seg.timer = setInterval(poll, 4000);
+          }
+
+          function stopSegmentRoute() {
+            if (seg && seg.timer) clearInterval(seg.timer);
+            if (seg && seg.feedTimer) clearInterval(seg.feedTimer);
+            if (seg) {
+              seg.timer = null;
+              seg.feedTimer = null;
+              seg.queue = [];
+              seg.generation += 1;
+            }
+          }
+
+          // Fragments arrive ahead of playback (the player buffers
+          // a few), so hold each one until playback reaches it;
+          // the received-at fallback keeps subtitles flowing even
+          // if the media timeline does not line up as expected.
+          function pumpFragQueue(generation) {
+            if (!seg || seg.generation !== generation ||
+                seg.mode !== "frag") return;
+            // Playback fell back to native HLS mid-stream, or no
+            // player fragment has arrived at all: switch to XHR
+            // reading rather than wait forever with 0 segments.
+            if ((attemptMode !== "hls" &&
+                 Date.now() - Math.max(seg.startedAt, seg.lastFragAt) > 12000) ||
+                (seg.done === 0 && seg.queue.length === 0 &&
+                 Date.now() - Math.max(seg.startedAt, seg.lastFragAt) > 25000)) {
+              seg.mode = "xhr";
+              seg.queue = [];
+              if (seg.feedTimer) clearInterval(seg.feedTimer);
+              seg.feedTimer = null;
+              setDiag("播放器分片迟迟不来，字幕改走 XHR 分片直读。");
+              startXhrPolling(generation);
+              return;
+            }
+            if (seg.busy) return;
+            var item = seg.queue[0];
+            if (!item) return;
+            // Feed in arrival order shortly after receipt. The old
+            // timeline match (audio.currentTime vs frag.start)
+            // could wait the full 30s on live streams whose
+            // playlist timeline does not line up with currentTime,
+            // and the queue then dropped segments. One segment
+            // behind the player buffer is close enough for subs.
+            var due = Date.now() - item.receivedAt > 4500 ||
+              seg.queue.length >= 3 ||
+              (isFinite(item.start) && item.start < 86400 &&
+               audio.currentTime >= item.start - 1);
+            if (!due) return;
+            seg.queue.shift();
+            fedFragKeys[item.key] = true;
+            if (Object.keys(fedFragKeys).length > 600) fedFragKeys = {};
+            seg.busy = true;
+            decodeSegmentBuffer(item.payload)
+              .then(function (audioBuffer) {
+                if (!seg || seg.generation !== generation) return;
+                segOk();
+                feedDecoded(audioBuffer);
+              })
+              .catch(function (err) {
+                if (seg && seg.generation === generation) {
+                  segFail("解码", err);
+                }
+              })
+              .then(function () {
+                if (seg) seg.busy = false;
+                pumpFragQueue(generation);
+              });
+          }
+
+          function pumpSegments(generation) {
+            if (!seg || seg.busy || seg.generation !== generation) return;
+            var url = seg.queue.shift();
+            if (!url) return;
+            seg.busy = true;
+            xhrLoad(url, "arraybuffer")
+              .then(function (buf) {
+                return decodeSegmentBuffer(buf);
+              })
+              .then(function (audioBuffer) {
+                if (!seg || seg.generation !== generation) return;
+                segOk();
+                feedDecoded(audioBuffer);
+              })
+              .catch(function (err) {
+                if (!seg || seg.generation !== generation) return;
+                var step = /解码|没提取到音频/.test(err.message || "")
+                  ? "解码" : "分片";
+                segFail(step, err);
+              })
+              .then(function () {
+                if (seg) seg.busy = false;
+                pumpSegments(generation);
+              });
+          }
+
+
+          function feedDecoded(audioBuffer) {
+            if (!recognizer || !enabled || captureMode !== "segment") return;
+            var len = audioBuffer.length;
+            var mono = new Float32Array(len);
+            for (var c = 0; c < audioBuffer.numberOfChannels; c++) {
+              var data = audioBuffer.getChannelData(c);
+              for (var i = 0; i < len; i++) mono[i] += data[i] / audioBuffer.numberOfChannels;
+            }
+            var sumSquares = 0;
+            for (var j = 0; j < len; j += 4) sumSquares += mono[j] * mono[j];
+            capturedSec += len / audioBuffer.sampleRate;
+            if (sumSquares / (len / 4) > 1e-7) {
+              audibleSec += len / audioBuffer.sampleRate;
+              lastSoundAt = Date.now();
+            }
+            var down = downsample(mono, audioBuffer.sampleRate, TARGET_RATE);
+            var slice = Math.floor(TARGET_RATE * 0.3);
+            for (var off = 0; off < down.length; off += slice) {
+              var part = down.subarray(off, Math.min(down.length, off + slice));
+              fedSec += part.length / TARGET_RATE;
+              try {
+                recognizer.acceptWaveformFloat(new Float32Array(part), TARGET_RATE);
+              } catch (e) { /* a dropped slice only costs a word */ }
+            }
+          }
+
+          return {
+            onPlayerState: function (next) {
+              if (!enabled) return;
+              if (next === "playing") {
+                feedingSince = Date.now();
+                if (recognizer && route === "model") startCapture();
+              }
+              if (next === "paused" || next === "error") {
+                stopSegmentRoute();
+              }
+              if (next === "paused" && recognizer) {
+                flushAudio();
+                setTimeout(function () {
+                  if (state === "paused" && recognizer) {
+                    try { recognizer.retrieveFinalResult(); } catch (e) {}
+                  }
+                }, 700);
+              }
+              refreshPhase();
+            },
+            onFragLoaded: function (data) {
+              if (!enabled || route !== "model" || !current) return;
+              var payload = data && data.payload;
+              var frag = data && data.frag;
+              if (!payload || !payload.byteLength) return;
+              // Copy synchronously: after this event hls.js hands
+              // the payload to its transmuxer, which may detach it.
+              var copy = payload.slice ? payload.slice(0) : payload;
+              var item = {
+                key: current.id + ":" + (frag ? frag.sn : "") + ":" +
+                  (frag && isFinite(frag.start) ? frag.start : ""),
+                start: frag && isFinite(frag.start) ? frag.start : 0,
+                duration: frag && frag.duration ? frag.duration : 0,
+                payload: copy,
+                receivedAt: Date.now(),
+                channelId: current.id
+              };
+              fragBuffer = fragBuffer.filter(function (it) {
+                return it.key !== item.key;
+              });
+              fragBuffer.push(item);
+              while (fragBuffer.length > 8) fragBuffer.shift();
+              if (seg && seg.mode === "frag" &&
+                  seg.channelId === current.id &&
+                  captureMode === "segment" && !seg.seenFrag[item.key] &&
+                  !fedFragKeys[item.key]) {
+                seg.seenFrag[item.key] = true;
+                seg.lastFragAt = Date.now();
+                seg.queue.push(item);
+                while (seg.queue.length > 8) seg.queue.shift();
+                pumpFragQueue(seg.generation);
+              }
+            },
+            onChannelSwitch: function () {
+              captureModeManual = false;
+              streamTapTried = false;
+              if (captureMode !== "mic") captureMode = "element";
+              stopSegmentRoute();
+              seg = null;
+              fragBuffer = [];
+              fedFragKeys = {};
+              capturedSec = 0;
+              audibleSec = 0;
+              lastPartialText = "";
+              if (!enabled) return;
+              feedingSince = Date.now();
+              silenceWarned = false;
+              suppressFinalUntil = Date.now() + 900;
+              accum = [];
+              accumSamples = 0;
+              clearPartial();
+            },
+            resetCaptureCounters: function () {
+              capturedSec = 0;
+              audibleSec = 0;
+              silenceWarned = false;
+              // A new line gets a fresh capture decision unless the
+              // user picked a route by hand.
+              if (!captureModeManual && captureMode === "segment") {
+                captureMode = "element";
+                streamTapTried = false;
+                stopSegmentRoute();
+              }
+            },
+            ensureGraphRunning: ensureGraphRunning
+          };
+        })();
+      })();
+    </script>
+  </body>
+</html>
