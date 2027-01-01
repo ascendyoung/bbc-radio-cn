@@ -12,487 +12,298 @@
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
     </style>
     <style>
-      :root {
-        --bg: #f2f2f0;
-        --surface: #ffffff;
-        --surface-2: #e9e9e6;
-        --ink: #141414;
-        --muted: #5c5c58;
-        --line: #dcdcd6;
-        --red: #b80000;
-        --red-ink: #ffffff;
-        --shadow: 0 1px 2px rgba(20,20,20,.06), 0 8px 24px rgba(20,20,20,.06);
-        --radius: 18px;
+      :root{
+        --bg:#ffffff; --surface:#ffffff; --surface-2:#f3f3f0;
+        --ink:#141414; --muted:#6d6d68; --line:#e7e7e2;
+        --red:#b80000; --orange:#f54900; --shadow:0 10px 34px rgba(20,20,20,.10);
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #101010;
-          --surface: #1c1c1c;
-          --surface-2: #262626;
-          --ink: #f4f4f2;
-          --muted: #a8a8a2;
-          --line: #333331;
-          --red: #e42313;
-          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.35);
-        }
+      @media (prefers-color-scheme:dark){
+        :root{--bg:#0e0e0e;--surface:#171717;--surface-2:#222220;--ink:#f5f5f1;--muted:#a9a9a2;--line:#2c2c2a;--red:#e42313;--shadow:0 10px 34px rgba(0,0,0,.45);}
       }
-      * { box-sizing: border-box; }
-      html { -webkit-text-size-adjust: 100%; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
-          "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-        line-height: 1.45;
-      }
-      .wrap {
-        max-width: 880px;
-        margin: 0 auto;
-        padding: 18px 16px 28px;
-      }
-      .lede {
-        margin: 2px 2px 10px;
-        font-size: 14px;
-        color: var(--muted);
-      }
-      .lede strong { color: var(--ink); font-weight: 650; }
-      .upgrade-strip {
-        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-        background: var(--red); color: var(--red-ink);
-        border-radius: 12px; padding: 7px 11px; margin: 0 0 10px;
-        font-size: 13px; font-weight: 650; line-height: 1.35;
-      }
-      .upgrade-strip .vtag {
-        background: rgba(255,255,255,.22); border: 1.5px solid rgba(255,255,255,.65);
-        border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 750;
-        white-space: nowrap;
-      }
-      .new-badge {
-        position: absolute; top: 14px; right: 12px;
-        background: var(--red); color: var(--red-ink);
-        font-size: 12.5px; font-weight: 800; line-height: 1;
-        border-radius: 999px; padding: 4px 9px; letter-spacing: .04em;
-      }
-      .feat-tag {
-        background: var(--red); color: var(--red-ink);
-        font-size: 12px; font-weight: 800; line-height: 1;
-        border-radius: 999px; padding: 4px 8px; white-space: nowrap; flex: 0 0 auto;
-      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{margin:0;background:var(--bg);color:var(--ink);
+        font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;line-height:1.45}
+      .wrap{max-width:860px;margin:0 auto;padding:14px 18px 34px;overflow:hidden}
+      button{font:inherit;-webkit-tap-highlight-color:transparent}
+      button:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
 
-      /* ---------- Sticky player + subtitles ---------- */
-      /* Only the slim player sticks; quality + subtitles scroll away
-         so the channel grid is never buried under the subtitle card. */
-      .sticky-top {
-        position: sticky;
-        top: 8px;
-        z-index: 6;
-        background: var(--bg);
-        padding-bottom: 8px;
-      }
-      .player {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        background: var(--ink);
-        color: var(--bg);
-        border-radius: var(--radius);
-        padding: 11px 14px;
-        box-shadow: var(--shadow);
-      }
-      @media (prefers-color-scheme: dark) {
-        .player { background: #f4f4f2; color: #141414; }
-      }
-      .play-btn {
-        flex: 0 0 auto;
-        width: 54px; height: 54px; min-height: 54px;
-        border: 0; border-radius: 50%;
-        background: var(--red);
-        color: var(--red-ink);
-        display: grid; place-items: center;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-        transition: transform .12s ease, opacity .12s ease;
-      }
-      .play-btn:active { transform: scale(.94); }
-      .play-btn:disabled { opacity: .45; cursor: default; }
-      .play-btn svg { width: 28px; height: 28px; fill: currentColor; display: block; }
-      .play-btn .icon-pause, .play-btn .icon-spin { display: none; }
-      .player[data-state="playing"] .icon-play { display: none; }
-      .player[data-state="playing"] .icon-pause { display: block; }
-      .player[data-state="loading"] .icon-play,
-      .player[data-state="loading"] .icon-pause { display: none; }
-      .player[data-state="loading"] .icon-spin { display: block; animation: spin 0.9s linear infinite; }
-      @keyframes spin { to { transform: rotate(360deg); } }
+      /* BBC blocks header */
+      .topbar{position:relative;display:flex;justify-content:center;align-items:center;padding:6px 0 2px}
+      .bbc-blocks{display:flex;gap:5px}
+      .bbc-blocks span{width:38px;height:38px;background:var(--orange);color:#fff;display:grid;place-items:center;
+        font-size:25px;font-weight:800;letter-spacing:.01em}
+      .vtag{position:absolute;right:0;top:50%;transform:translateY(-50%);
+        border:1.5px solid var(--line);color:var(--muted);border-radius:999px;
+        padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+      .vtag b{color:var(--orange)}
 
-      .now { min-width: 0; flex: 1 1 auto; }
-      .now-label {
-        font-size: 12px; letter-spacing: .08em;
-        opacity: .65; margin: 0 0 2px;
-      }
-      .now-name {
-        margin: 0; font-size: 19px; font-weight: 750; line-height: 1.2;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      .now-status { margin: 3px 0 0; font-size: 14px; opacity: .8; }
-      .now-status.is-error { opacity: 1; font-weight: 650; }
+      /* ---------- Dial ---------- */
+      .dial-wrap{position:relative;margin:10px -18px 0}
+      .dial{display:flex;gap:18px;overflow-x:auto;overflow-y:hidden;
+        padding:18px calc(50% - 66px) 14px;scroll-snap-type:x mandatory;
+        scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+      .dial::-webkit-scrollbar{display:none}
+      .dial-item{flex:0 0 132px;scroll-snap-align:center;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}
+      .disc{position:relative;width:124px;height:124px;margin:0 auto;border-radius:50%;
+        display:grid;place-items:center;color:#fff;overflow:visible;
+        background:
+          radial-gradient(circle at 78% 16%,rgba(255,255,255,.34),transparent 42%),
+          radial-gradient(circle at 18% 88%,rgba(0,0,0,.30),transparent 52%),
+          conic-gradient(from 210deg,var(--accent),var(--accent2,var(--accent)) 55%,var(--accent));
+        box-shadow:inset 0 0 0 3px rgba(255,255,255,.16),0 8px 22px rgba(20,20,20,.16);
+        transform:scale(.86);opacity:.62;transition:transform .28s ease,opacity .28s ease,box-shadow .28s ease}
+      .disc::before{content:"";position:absolute;inset:9px;border-radius:50%;
+        border:1.5px solid rgba(255,255,255,.35)}
+      .disc::after{content:"";position:absolute;inset:-7px;border-radius:50%;
+        border:3px solid transparent;transition:border-color .28s ease}
+      .dial-item.is-focus .disc{transform:scale(1.14);opacity:1;box-shadow:inset 0 0 0 3px rgba(255,255,255,.2),var(--shadow)}
+      .dial-item.is-focus .disc::after{border-color:var(--accent)}
+      .dial-item.is-playing .disc::after{border-color:var(--orange)}
+      .disc .mini{z-index:2;position:absolute;top:17px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+      .disc .mini i{width:13px;height:13px;background:rgba(255,255,255,.92);color:#141414;
+        font-style:normal;font-size:9px;font-weight:800;display:grid;place-items:center}
+      .disc .mark{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em;margin-top:12px;
+        text-shadow:0 2px 12px rgba(0,0,0,.25)}
+      .disc .badge{z-index:2;position:absolute;right:-2px;bottom:2px;min-width:42px;height:42px;padding:0 6px;
+        border-radius:999px;background:var(--ink);color:var(--bg);display:grid;place-items:center;
+        font-size:19px;font-weight:800;border:3px solid var(--bg)}
+      .dial-item.is-playing .badge{background:var(--orange);color:#fff}
+      .disc .eq{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);
+        display:none;align-items:flex-end;gap:3px;height:20px}
+      .disc .eq span{width:4px;border-radius:2px;background:#fff;height:30%}
+      .dial-item.is-playing .eq{display:flex}
+      .dial-item.is-playing .eq span{animation:bounce .85s ease-in-out infinite alternate}
+      .dial-item.is-playing .eq span:nth-child(2){animation-delay:.16s;animation-duration:.65s}
+      .dial-item.is-playing .eq span:nth-child(3){animation-delay:.32s;animation-duration:1s}
+      .dial-item.is-playing .eq span:nth-child(4){animation-delay:.08s;animation-duration:.75s}
+      @keyframes bounce{from{height:18%}to{height:100%}}
+      .dial-name{display:block;margin-top:14px;font-size:13px;font-weight:650;color:var(--muted);
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s ease}
+      .dial-item.is-focus .dial-name{color:var(--ink)}
+      .dial-hint{text-align:center;color:var(--muted);font-size:12.5px;margin:0}
+      .dial-nav{position:absolute;top:64px;z-index:2;width:40px;height:40px;min-height:40px;border-radius:50%;
+        border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;
+        display:grid;place-items:center;font-size:20px;line-height:1;box-shadow:0 4px 14px rgba(20,20,20,.08)}
+      .dial-nav.prev{left:10px}.dial-nav.next{right:10px}
+      @media (max-width:560px){.dial-nav{display:none}}
 
-      .eq {
-        flex: 0 0 auto;
-        display: flex; align-items: flex-end; gap: 3px;
-        height: 26px; padding-bottom: 2px;
-      }
-      .eq span {
-        width: 4px; border-radius: 2px; background: var(--red);
-        height: 22%;
-      }
-      .player[data-state="playing"] .eq span { animation: bounce 0.9s ease-in-out infinite alternate; }
-      .player[data-state="playing"] .eq span:nth-child(2) { animation-delay: .18s; animation-duration: .7s; }
-      .player[data-state="playing"] .eq span:nth-child(3) { animation-delay: .36s; animation-duration: 1.05s; }
-      .player[data-state="playing"] .eq span:nth-child(4) { animation-delay: .1s; animation-duration: .8s; }
-      @keyframes bounce { from { height: 18%; } to { height: 100%; } }
+      /* ---------- Hero / player ---------- */
+      .player{text-align:center;padding:8px 4px 2px}
+      .live-pill{display:inline-block;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;
+        letter-spacing:.14em;padding:4px 10px 3px;margin:0 0 10px;visibility:hidden}
+      .player[data-state="playing"] .live-pill,.player[data-state="loading"] .live-pill{visibility:visible}
+      .player[data-state="playing"] .live-pill{background:var(--red);color:#fff}
+      .now-label{margin:0;font-size:12.5px;letter-spacing:.1em;color:var(--muted);font-weight:650}
+      .now-name{margin:2px 0 0;font-size:32px;line-height:1.15;font-weight:800;letter-spacing:-.015em}
+      .now-programme{margin:7px auto 0;font-size:17.5px;line-height:1.35;max-width:620px}
+      .now-programme:empty{display:none}
+      .now-time{margin:3px 0 0;font-size:13px;color:var(--muted)}
+      .now-time:empty{display:none}
+      .now-status{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+      .now-status.is-error{color:var(--red);font-weight:650}
+      .controls{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:16px}
+      .play-btn{width:70px;height:70px;min-height:70px;border:0;border-radius:50%;background:var(--ink);color:var(--bg);
+        display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);transition:transform .12s ease}
+      .play-btn:active{transform:scale(.94)}
+      .play-btn svg{width:32px;height:32px;fill:currentColor;display:block}
+      .play-btn .icon-pause,.play-btn .icon-spin{display:none}
+      .player[data-state="playing"] .icon-play{display:none}
+      .player[data-state="playing"] .icon-pause{display:block}
+      .player[data-state="loading"] .icon-play,.player[data-state="loading"] .icon-pause{display:none}
+      .player[data-state="loading"] .icon-spin{display:block;animation:spin .9s linear infinite}
+      @keyframes spin{to{transform:rotate(360deg)}}
+      .step-btn{width:46px;height:46px;min-height:46px;border-radius:50%;border:1.5px solid var(--line);
+        background:var(--surface);color:var(--ink);cursor:pointer;display:grid;place-items:center;font-size:19px}
+      .retry{display:none;border:1.5px solid var(--red);background:transparent;color:var(--red);
+        border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;cursor:pointer}
+      .player[data-state="error"] .retry{display:inline-block;margin-top:12px}
 
-      .retry {
-        flex: 0 0 auto;
-        display: none;
-        border: 1.5px solid currentColor;
-        background: transparent; color: inherit;
-        border-radius: 999px;
-        padding: 8px 16px;
-        font: inherit; font-size: 14px; font-weight: 650;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .player[data-state="error"] .retry { display: block; }
-      .player[data-state="error"] .eq { display: none; }
+      .quality-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:16px}
+      .quality-label{font-size:13px;font-weight:700;color:var(--muted);margin-right:2px}
+      .quality-btn{min-height:34px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);
+        border-radius:999px;padding:4px 14px;font-size:13px;font-weight:650;cursor:pointer}
+      .quality-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+      .net-hint{font-size:12.5px;color:var(--muted);width:100%;text-align:center}
+      .net-hint:empty{display:none}
 
       /* ---------- Subtitles ---------- */
-      .subs {
-        margin-top: 8px;
-        background: var(--surface);
-        border: 1.5px solid var(--line);
-        border-radius: var(--radius);
-        box-shadow: var(--shadow);
-        padding: 9px 12px;
-      }
-      .subs-head {
-        display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
-      }
-      .subs-title { font-size: 15px; font-weight: 750; margin: 0; white-space: nowrap; flex: 0 0 auto; }
-      .subs-status {
-        flex: 1 1 auto; min-width: 0;
-        font-size: 12.5px; line-height: 1.35; color: var(--muted); margin: 0;
-        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .subs-more-btn {
-        flex: 0 0 auto; min-height: 32px;
-        border: 1.5px solid var(--line); background: var(--surface-2);
-        color: var(--ink); border-radius: 999px; padding: 4px 11px;
-        font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .subs-more { margin-top: 2px; }
-      .subs-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-      #micRow[hidden] { display: none; }
-      #micRow { margin-top: 6px; }
-      .subs-status.is-error { color: var(--red); font-weight: 650; }
-      .subs-progress {
-        display: none;
-        margin-top: 7px; height: 7px; border-radius: 999px;
-        background: var(--surface-2); overflow: hidden;
-      }
-      .subs[data-state="loading"] .subs-progress { display: block; }
-      .subs-progress i {
-        display: block; height: 100%; width: 0%;
-        background: var(--red); border-radius: 999px;
-        transition: width .3s ease;
-      }
-      .subs-retry {
-        display: none;
-        flex: 0 0 auto;
-        border: 1.5px solid var(--red);
-        color: var(--red); background: transparent;
-        border-radius: 999px; padding: 6px 14px;
-        font: inherit; font-size: 13.5px; font-weight: 650;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .subs[data-state="error"] .subs-retry { display: block; }
-      .subs-diag {
-        margin: 6px 2px 0; font-size: 11.5px; line-height: 1.45;
-        color: var(--muted); word-break: break-all;
-      }
-      #subsDiagLive {
-        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      #subsDiagLive[hidden] { display: none; }
-      .native-btn {
-        margin-top: 6px; min-height: 34px;
-        border: 1.5px solid var(--line);
-        color: var(--ink); background: var(--surface-2);
-        border-radius: 999px; padding: 4px 12px;
-        font: inherit; font-size: 12.5px; font-weight: 650;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .native-btn:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
-      .native-btn:disabled { opacity: .55; cursor: default; }
-      .switch {
-        flex: 0 0 auto;
-        width: 56px; height: 32px; min-height: 32px;
-        border: 0; border-radius: 999px;
-        background: var(--surface-2);
-        border: 1.5px solid var(--line);
-        position: relative;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-        transition: background .15s ease;
-      }
-      .switch .knob {
-        position: absolute; top: 50%; left: 3px;
-        width: 24px; height: 24px; border-radius: 50%;
-        background: var(--surface);
-        box-shadow: 0 1px 3px rgba(0,0,0,.3);
-        transform: translateY(-50%);
-        transition: left .15s ease;
-      }
-      .switch[aria-pressed="true"] { background: var(--red); border-color: var(--red); }
-      .switch[aria-pressed="true"] .knob { left: calc(100% - 27px); }
-      .switch:focus-visible, .subs-retry:focus-visible {
-        outline: 3px solid var(--red); outline-offset: 2px;
-      }
-      .subs-lines {
-        display: none;
-        margin-top: 7px;
-        max-height: 148px;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: thin;
-      }
-      .subs[data-state="loading"] .subs-lines,
-      .subs[data-state="ready"] .subs-lines,
-      .subs[data-state="listening"] .subs-lines,
-      .subs[data-state="paused"] .subs-lines { display: block; }
-      .subs-empty {
-        margin: 2px 2px 4px; font-size: 13.5px; color: var(--muted);
-      }
-      .line {
-        padding: 6px 9px;
-        border-radius: 12px;
-        margin-bottom: 4px;
-        opacity: .72;
-      }
-      .line .en { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.35; }
-      .line .zh { margin: 2px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.4; }
-      .line .zh.pending { font-style: normal; opacity: .8; }
-      .line.latest { background: var(--surface-2); opacity: 1; }
-      .line.latest .en { font-size: 17.5px; font-weight: 720; }
-      .line.latest .zh { font-size: 15px; color: var(--ink); opacity: .82; }
-      .line.partial .en::after {
-        content: " …";
-        color: var(--red); font-weight: 750;
-      }
+      .subs{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+      .subs-row{display:flex;align-items:center;gap:12px;padding:5px 0}
+      .subs-text{flex:1 1 auto;min-width:0}
+      .subs-title{font-size:17px;font-weight:800;margin:0}
+      .subs-sub{margin:1px 0 0;font-size:13px;color:var(--muted)}
+      .subs-status{margin:6px 0 0;font-size:13px;color:var(--muted)}
+      .subs-status.is-error{color:var(--red);font-weight:650}
+      .switch{flex:0 0 auto;width:56px;height:32px;min-height:32px;border-radius:999px;
+        background:var(--surface-2);border:1.5px solid var(--line);position:relative;cursor:pointer;transition:background .15s ease}
+      .switch .knob{position:absolute;top:50%;left:3px;width:24px;height:24px;border-radius:50%;
+        background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transform:translateY(-50%);transition:left .15s ease}
+      .switch[aria-pressed="true"]{background:var(--orange);border-color:var(--orange)}
+      .switch[aria-pressed="true"] .knob{left:calc(100% - 27px)}
+      .subs-retry{display:none;border:1.5px solid var(--red);color:var(--red);background:transparent;
+        border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:700;cursor:pointer}
+      .subs[data-state="error"] .subs-retry{display:block}
+      .subs-progress{display:none;margin-top:10px;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+      .subs[data-state="loading"] .subs-progress{display:block}
+      .subs-progress i{display:block;height:100%;width:0%;background:var(--orange);border-radius:999px;transition:width .3s ease}
+      .subs-lines{display:none;margin-top:12px;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+      .subs[data-state="loading"] .subs-lines,.subs[data-state="ready"] .subs-lines,
+      .subs[data-state="listening"] .subs-lines,.subs[data-state="paused"] .subs-lines{display:block}
+      .subs-empty{margin:4px 2px;font-size:14px;color:var(--muted);text-align:center}
+      .line{padding:8px 12px;border-radius:14px;margin-bottom:5px;opacity:.66}
+      .line .en{margin:0;font-size:16.5px;font-weight:600;line-height:1.4}
+      .line .zh{display:none;margin:3px 0 0;font-size:15px;color:var(--muted);line-height:1.45}
+      .subs.translate-on .line .zh{display:block}
+      .line.latest{background:var(--surface-2);opacity:1}
+      .line.latest .en{font-size:19px;font-weight:750}
+      .line.latest .zh{color:var(--ink);opacity:.85}
+      .line.partial .en::after{content:" …";color:var(--orange);font-weight:800}
+      .native-btn{margin-top:10px;min-height:38px;border:1.5px solid var(--line);color:var(--ink);
+        background:var(--surface-2);border-radius:999px;padding:6px 16px;font-size:13.5px;font-weight:650;cursor:pointer}
+      .native-btn:disabled{opacity:.55;cursor:default}
+      #micRow[hidden]{display:none}
 
-      /* ---------- Channel groups ---------- */
-      .group-title {
-        margin: 15px 2px 8px;
-        font-size: 15px; font-weight: 750;
-        letter-spacing: .02em;
-        display: flex; align-items: baseline; gap: 8px;
-      }
-      .group-title .count { font-size: 13px; font-weight: 600; color: var(--muted); }
-      .grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-      }
-      @media (min-width: 720px) {
-        .grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
-        .wrap { padding-top: 26px; }
-        .subs-lines { max-height: 190px; }
-      }
-      .card {
-        position: relative;
-        text-align: left;
-        border: 1.5px solid var(--line);
-        background: var(--surface);
-        color: var(--ink);
-        border-radius: var(--radius);
-        padding: 13px 14px 11px;
-        min-height: 112px;
-        display: flex; flex-direction: column;
-        cursor: pointer;
-        font: inherit;
-        box-shadow: var(--shadow);
-        -webkit-tap-highlight-color: transparent;
-        transition: transform .12s ease, border-color .15s ease;
-        overflow: hidden;
-      }
-      .card:active { transform: scale(.98); }
-      .card:focus-visible, .play-btn:focus-visible, .retry:focus-visible {
-        outline: 3px solid var(--red); outline-offset: 2px;
-      }
-      .card::before {
-        content: "";
-        position: absolute; inset: 0 0 auto 0; height: 6px;
-        background: var(--accent);
-      }
-      .card .mark {
-        font-size: 28px; font-weight: 800; line-height: 1.05;
-        color: var(--accent);
-        letter-spacing: -.01em;
-        margin-top: 4px;
-      }
-      .card .name { font-size: 17px; font-weight: 720; margin-top: 6px; line-height: 1.25; }
-      .card .desc { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
-      .card .state {
-        margin-top: auto; padding-top: 12px;
-        font-size: 13px; font-weight: 650; color: var(--muted);
-        display: flex; align-items: center; gap: 7px;
-      }
-      .card .dot {
-        width: 9px; height: 9px; border-radius: 50%;
-        background: var(--surface-2);
-        border: 1.5px solid var(--line);
-        flex: 0 0 auto;
-      }
-      .card[aria-pressed="true"] { border-color: var(--accent); border-width: 2px; padding: 15.5px 15.5px 13.5px; }
-      .card.is-playing .dot { background: var(--red); border-color: var(--red); animation: pulse 1.6s ease-in-out infinite; }
-      .card.is-playing .state { color: var(--red); }
-      .card.is-loading .dot { background: var(--accent); border-color: var(--accent); animation: pulse .7s ease-in-out infinite; }
-      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+      /* ---------- Tech notes (+) ---------- */
+      .tech{margin-top:26px;border-top:1px solid var(--line)}
+      .tech summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;
+        padding:16px 2px;font-size:15px;font-weight:750;min-height:44px}
+      .tech summary::-webkit-details-marker{display:none}
+      .tech summary .plus{flex:0 0 auto;width:28px;height:28px;border:1.5px solid var(--line);border-radius:50%;
+        display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--muted);transition:transform .2s ease}
+      .tech[open] summary .plus{transform:rotate(45deg)}
+      .tech summary .tech-badge{display:none;background:var(--red);color:#fff;font-size:11.5px;font-weight:800;
+        border-radius:999px;padding:2px 8px}
+      .tech summary .tech-badge.show{display:inline-block}
+      .tech-body{padding:0 2px 6px;font-size:13.5px;color:var(--muted);line-height:1.6}
+      .tech-body p{margin:0 0 9px}
+      .tech-body strong{color:var(--ink)}
+      .subs-diag{font-size:12.5px;line-height:1.55;color:var(--muted);word-break:break-all;margin:0 0 9px}
+      #subsDiagLive{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+      #subsDiagLive[hidden]{display:none}
+      .env-banner{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;font-size:13.5px;line-height:1.55;
+        border:1.5px solid var(--red);border-radius:14px;padding:10px 12px 10px 14px;color:var(--muted)}
+      .env-banner[hidden]{display:none}
+      .env-banner strong{color:var(--ink)}
+      .env-banner-text{flex:1 1 auto;margin:0}
+      .env-banner-close{flex:0 0 auto;min-height:32px;width:32px;border:1.5px solid var(--line);
+        background:var(--surface-2);color:var(--ink);border-radius:50%;font-size:15px;line-height:1;cursor:pointer}
+      .env-tip{font-size:13.5px;line-height:1.55;color:var(--muted);margin:0 0 12px}
+      .env-tip strong{color:var(--ink)}
+      .subs-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+      .subs-btns .native-btn{margin-top:0}
 
-      .env-tip {
-        margin: 0 2px 14px; font-size: 14px; line-height: 1.5;
-        background: var(--surface); border: 1.5px solid var(--line);
-        border-radius: 14px; padding: 10px 14px; color: var(--muted);
+      @media (min-width:720px){
+        .wrap{padding-top:22px}
+        .bbc-blocks span{width:44px;height:44px;font-size:29px}
+        .dial-item{flex-basis:150px}
+        .disc{width:140px;height:140px}
+        .dial{padding-left:calc(50% - 75px);padding-right:calc(50% - 75px)}
+        .now-name{font-size:38px}
+        .subs-lines{max-height:280px}
       }
-      .env-tip strong { color: var(--ink); font-weight: 650; }
-      .env-banner {
-        display: flex; align-items: flex-start; gap: 8px;
-        margin: 0 2px 14px; font-size: 14px; line-height: 1.5;
-        background: var(--surface); border: 1.5px solid var(--red);
-        border-radius: 14px; padding: 10px 12px 10px 14px; color: var(--muted);
+      @media (prefers-reduced-motion:reduce){
+        .dial-item.is-playing .eq span{animation:none}
+        .disc,.play-btn,.switch,.switch .knob,.tech summary .plus{transition:none}
+        .dial{scroll-behavior:auto}
       }
-      .env-banner[hidden] { display: none; }
-      .env-banner strong { color: var(--ink); font-weight: 700; }
-      .env-banner-text { flex: 1 1 auto; margin: 0; }
-      .env-banner-close {
-        flex: 0 0 auto; min-height: 32px; width: 32px;
-        border: 1.5px solid var(--line); background: var(--surface-2);
-        color: var(--ink); border-radius: 50%; font: inherit;
-        font-size: 15px; line-height: 1; cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .quality-row {
-        display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
-        margin-top: 2px; padding: 0 2px;
-      }
-      .quality-label { font-size: 13.5px; font-weight: 700; color: var(--muted); }
-      .quality-btn {
-        min-height: 34px;
-        border: 1.5px solid var(--line); background: var(--surface);
-        color: var(--muted); border-radius: 999px; padding: 4px 13px;
-        font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .quality-btn[aria-pressed="true"] {
-        background: var(--ink); color: var(--bg); border-color: var(--ink);
-      }
-      .quality-btn:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
-      .net-hint { font-size: 12.5px; color: var(--muted); }
-      .note {
-        margin: 22px 2px 0;
-        font-size: 14px; color: var(--muted);
-        border-top: 1px solid var(--line);
-        padding-top: 14px;
-      }
-      .note p { margin: 0 0 6px; }
-      .note strong { color: var(--ink); font-weight: 650; }
-
-      @media (prefers-reduced-motion: reduce) {
-        .player[data-state="playing"] .eq span,
-        .card.is-playing .dot, .card.is-loading .dot { animation: none; }
-        .card, .play-btn, .switch, .switch .knob { transition: none; }
-      }
-    </style>
+</style>
   </head>
   <body>
     <main class="wrap">
-      <p class="upgrade-strip"><span class="vtag">国内版 v10</span><span>构建 2026-12-31 16:14（北京时间）· 检测 iframe 与麦克风 Permissions Policy：框架禁止麦克风时明确提示、不再反复请求；字幕优先走不依赖麦克风的直播音频捕获（播放器已下载分片 / 直连 MP3，Vosk 本地识别保留）；翻译多线路竞速加离线词义兜底。页面为独立 HTTPS 部署就绪形态（index.html + assets/ 相对路径），原版照常单独可用</span></p>
-      <p class="lede"><strong>点一个频道，马上开听。</strong>共 10 个频道；网络慢切「省流 128k」，想要字幕开下面的开关。</p>
-      <p class="env-tip" id="envTip" hidden></p>
-      <div class="env-banner" id="envBanner" hidden role="status">
-        <p class="env-banner-text" id="envBannerText"></p>
-        <button class="env-banner-close" id="envBannerClose" type="button" aria-label="关闭环境提示">×</button>
-      </div>
+      <header class="topbar">
+        <div class="bbc-blocks" aria-label="BBC"><span>B</span><span>B</span><span>C</span></div>
+        <span class="vtag">国内版 <b>v11</b></span>
+      </header>
 
-      <div class="sticky-top">
-        <section class="player" id="player" data-state="idle" aria-live="polite">
-          <button class="play-btn" id="playBtn" type="button" disabled aria-label="播放">
+      <div class="dial-wrap">
+        <button class="dial-nav prev" id="dialPrev" type="button" aria-label="上一个频道">‹</button>
+        <div class="dial" id="groups" role="group" aria-label="频道拨号盘，左右滑动选台"></div>
+        <button class="dial-nav next" id="dialNext" type="button" aria-label="下一个频道">›</button>
+      </div>
+      <p class="dial-hint">左右滑动拨号盘选台 · 点按圆盘播放</p>
+
+      <section class="player" id="player" data-state="idle" aria-live="polite">
+        <p class="live-pill">LIVE</p>
+        <p class="now-label" id="nowLabel">选择频道</p>
+        <h1 class="now-name" id="nowName">BBC World Service</h1>
+        <p class="now-programme" id="nowProgramme"></p>
+        <p class="now-time" id="nowTime"></p>
+        <p class="now-status" id="nowStatus">滑动拨号盘，或点播放开始收听</p>
+        <div class="controls">
+          <button class="step-btn" id="stepPrev" type="button" aria-label="上一个频道"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6 5h2.4v14H6zM19 5.5v13L9.5 12z"/></svg></button>
+          <button class="play-btn" id="playBtn" type="button" aria-label="播放">
             <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
             <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
             <svg class="icon-spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-2.6a6.4 6.4 0 1 1-6.4-6.4V3z"/></svg>
           </button>
-          <div class="now">
-            <p class="now-label" id="nowLabel">选择频道</p>
-            <p class="now-name" id="nowName">还没选频道</p>
-            <p class="now-status" id="nowStatus">从下面挑一个频道开始</p>
-          </div>
-          <div class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-          <button class="retry" id="retryBtn" type="button">重试</button>
-        </section>
-      </div>
+          <button class="step-btn" id="stepNext" type="button" aria-label="下一个频道"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.6 5H18v14h-2.4zM5 5.5v13L14.5 12z"/></svg></button>
+        </div>
+        <button class="retry" id="retryBtn" type="button">重试</button>
+      </section>
 
       <div class="quality-row" role="group" aria-label="播放码率">
-          <span class="quality-label">码率</span>
-          <button class="quality-btn" id="q128" type="button" aria-pressed="false">省流 128k</button>
-          <button class="quality-btn" id="q320" type="button" aria-pressed="true">高清 320k</button>
-          <span class="net-hint" id="netHint"></span>
-        </div>
+        <span class="quality-label">码率</span>
+        <button class="quality-btn" id="q128" type="button" aria-pressed="false">省流 128k</button>
+        <button class="quality-btn" id="q320" type="button" aria-pressed="true">高清 320k</button>
+        <span class="net-hint" id="netHint"></span>
+      </div>
 
-        <section class="subs" id="subs" data-state="off" aria-label="中英字幕">
-          <div class="subs-head">
-            <h2 class="subs-title">中英字幕</h2>
-            <span class="feat-tag">新功能</span>
-            <p class="subs-status" id="subsStatus">首次开启需下载约 41MB 模型（本站同源分片），建议 Wi-Fi</p>
-            <button class="subs-retry" id="subsRetry" type="button">重试</button>
-            <button class="subs-more-btn" id="subsMoreBtn" type="button" aria-expanded="false">设置</button>
-            <button class="switch" id="subsSwitch" type="button" aria-pressed="false" aria-label="开关中英字幕">
-              <span class="knob" aria-hidden="true"></span>
-            </button>
+      <section class="subs" id="subs" data-state="off" aria-label="字幕">
+        <div class="subs-row">
+          <div class="subs-text">
+            <h2 class="subs-title">字幕</h2>
+            <p class="subs-sub">英文原句 · 设备端识别</p>
+          </div>
+          <button class="subs-retry" id="subsRetry" type="button">重试</button>
+          <button class="switch" id="subsSwitch" type="button" aria-pressed="false" aria-label="开关英文字幕">
+            <span class="knob" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="subs-row">
+          <div class="subs-text">
+            <p class="subs-title" style="font-size:15px">中文翻译</p>
+            <p class="subs-sub">可选 · 打开后逐句翻译，延迟会稍大</p>
+          </div>
+          <button class="switch" id="translateSwitch" type="button" aria-pressed="false" aria-label="开关中文翻译">
+            <span class="knob" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p class="subs-status" id="subsStatus">首次开启需下载约 41MB 模型（本站同源分片），建议 Wi-Fi</p>
+        <div class="subs-btns" id="micRow" hidden style="margin:0">
+          <button class="native-btn" id="micBtn" type="button">改用麦克风听外放识别（请外放播放）</button>
+        </div>
+        <div class="subs-progress" aria-hidden="true"><i id="subsProgressBar"></i></div>
+        <div class="subs-lines" id="subsLines" aria-live="polite">
+          <p class="subs-empty" id="subsEmpty">字幕会逐句出现在这里，最新一句在最下面。</p>
+        </div>
+      </section>
+
+      <details class="tech" id="techDetails">
+        <summary><span class="plus" aria-hidden="true">+</span>技术说明与诊断<span class="tech-badge" id="techBadge">!</span></summary>
+        <div class="tech-body">
+          <p><strong>国内版 v11</strong>（构建 2027-01-01，北京时间）：字幕已在独立 HTTPS 地址实测出字；默认只显示英文原句，中文翻译改为可选开关（默认关）；频道改为拨号盘式圆形选台，当前频道居中放大；新增当前节目名（BBC 官方节目单接口）；全部技术解释与诊断收进本区，默认收起。页面保持 index.html + assets/ 相对路径自包含形态，可独立部署到 GitHub Pages 等 HTTPS 静态托管；原版单独可用、互不覆盖。</p>
+          <p class="env-tip" id="envTip" hidden></p>
+          <div class="env-banner" id="envBanner" hidden role="status">
+            <p class="env-banner-text" id="envBannerText"></p>
+            <button class="env-banner-close" id="envBannerClose" type="button" aria-label="关闭环境提示">×</button>
           </div>
           <p class="subs-diag" id="subsDiagLive" hidden></p>
-          <div class="subs-btns" id="micRow" hidden>
-            <button class="native-btn" id="micBtn" type="button">改用麦克风听外放识别（请外放播放）</button>
+          <p class="subs-diag" id="subsDiag">正在检测浏览器原生识别/翻译…</p>
+          <div class="subs-btns">
+            <button class="native-btn" id="segBtn" type="button" hidden>字幕没出来？改用分片直读识别</button>
+            <button class="native-btn" id="nativeBtn" type="button" hidden>改用浏览器原生识别（麦克风听外放，免下载模型）</button>
           </div>
-          <div class="subs-more" id="subsMore" hidden>
-            <p class="subs-diag" id="subsDiag">正在检测浏览器原生识别/翻译…</p>
-            <div class="subs-btns">
-              <button class="native-btn" id="segBtn" type="button" hidden>字幕没出来？改用分片直读识别</button>
-              <button class="native-btn" id="nativeBtn" type="button" hidden>改用浏览器原生识别（麦克风听外放，免下载模型）</button>
-            </div>
-          </div>
-          <div class="subs-progress" aria-hidden="true"><i id="subsProgressBar"></i></div>
-          <div class="subs-lines" id="subsLines" aria-live="polite">
-            <p class="subs-empty" id="subsEmpty">字幕会逐句出现在这里，最新一句在最下面。</p>
-          </div>
-        </section>
-
-      <div id="groups"></div>
-
-      <footer class="note">
-        <p><strong>独立 HTTPS 部署：</strong>本页是自包含静态页（index.html + assets/，全部相对路径、无服务器依赖），把整个目录放到任意 HTTPS 静态托管即可独立打开，不必嵌在 Muse 框架里。独立打开时麦克风、跨域读直播分片和翻译接口只受浏览器本身策略限制；嵌在 Muse 等 App 的内嵌框架（iframe）里时，麦克风与跨域请求由框架的 Permissions Policy / 安全策略决定，页面会检测并在顶部明说，不会反复弹麦克风请求。注意：部署到独立域名后，41MB 模型要在新域名重新下载一次。</p>
+          <p><strong>独立 HTTPS 部署：</strong>本页是自包含静态页（index.html + assets/，全部相对路径、无服务器依赖），把整个目录放到任意 HTTPS 静态托管即可独立打开，不必嵌在 Muse 框架里。独立打开时麦克风、跨域读直播分片和翻译接口只受浏览器本身策略限制；嵌在 Muse 等 App 的内嵌框架（iframe）里时，麦克风与跨域请求由框架的 Permissions Policy / 安全策略决定，页面会检测并在顶部明说，不会反复弹麦克风请求。注意：部署到独立域名后，41MB 模型要在新域名重新下载一次。</p>
         <p><strong>国内网络说明：</strong>这个页面的播放器、字幕识别库和 41MB 模型都走本站同源线路，不依赖境外 CDN 和字体；翻译优先 Chrome 内置翻译，其次词霸、Google、MyMemory 多线路竞速，全部失败时显示离线词义参考，中文行不会空白。但 BBC 直播流本身的服务器在境外，国内直连可能慢或不通——播不出时先切「省流 128k」、换 Wi-Fi，仍不通再开代理点重试。每个频道主线路失败会自动切换备用线路（播放器会写明切到第几条）。</p>
         <p><strong>微信里听：</strong>微信内置浏览器可直接播放；锁屏/切后台可能被系统暂停，回来点播放即可回到直播。字幕识别需要 Worker 和较大缓存，微信里可能受限，字幕建议在 Safari 或 Chrome 里开。</p>
-        <p><strong>关于字幕：</strong>英文句是设备端语音识别正在播的人声；中文翻译全部失败时显示离线词义参考并自动重试，不影响收听。字幕比声音晚几秒，音乐、歌词和口音重时可能识别不准。识别模型首次下载约 41MB，拆成 42 小片（每片约 1MB、同时下 2 片）走本站线路逐片下载、逐片缓存，断了点重试从已下好的片续传；在原版下过的模型，这个版本可直接续用。失败时会写明哪一片、什么错误，截图发来即可诊断。</p>
-        <p><strong>字幕不出字时：</strong>v10 按建议做环境检测与路线优先级：①检测 window.self !== window.top 判断是否在 iframe，并读 Permissions Policy（microphone 是否被框架禁止）、麦克风权限状态和安全上下文，顶部横幅与诊断行都会写明；框架禁止麦克风时点麦克风按钮只会说明原因、绝不发请求，更不会连环弹窗。②保留 Vosk 本地模型识别，字幕优先走不依赖麦克风的捕获：World Service 直连 MP3 捕获，其余频道优先识别播放器已下载的 HLS 分片（不再先试容易静音的播放器音频流捕获），分片按到达顺序及时喂识别、不再等时间轴对齐；系统播放时分片直读与播放器音频流捕获互相兜底。③翻译改为多线路错峰竞速（词霸 / Google clients5 / MyMemory / gtx，fetch 失败自动换 XHR 传输），全部失败显示离线词义参考并自动重试。④页面改为独立 HTTPS 部署就绪形态（见上）。v9 修复 v8 麦克风授权弹窗点了 Allow 还总弹：原生识别每次自动重启都是一次新的麦克风请求，浏览器没记住授权时（如本地文件/内嵌框架打开）就连环弹窗。v9 起麦克风只在明确点麦克风按钮时请求一次，请求中按钮锁定防重复点，已授权的麦克风流直接复用；开字幕开关、点重试都不再自动请求麦克风，识别被浏览器自动结束或麦克风停掉时只提示、等你点按钮再开始。v8 针对 v7 实测仍不出字：BBC 服务器对播放列表和分片都返回 200 且 CORS 全开（2026-12-31 再次实测），但手机页面里用 fetch/XHR 读直播流一律被拦、hls.js 也因此落回系统 HLS，而系统 HLS 的播放器捕获是静音——分片直读这条路在手机上走不通，v8 不再往这条死路落。World Service 开字幕仍切直连 MP3 线路捕获正在听的声音（加固了音频上下文在点按手势里恢复、捕获节点防回收）；其余频道或捕获仍无声时，字幕区会自动出现「改用麦克风听外放识别」按钮，点它并允许麦克风、外放播放，模型听外放出字幕（戴耳机则听不到）。诊断行新增跨域探测结果，截图这一行即可确认是页面拦截还是线路问题。v7 针对 6 Music 实测（系统 HLS 播放中、分片直读 XHR 连续失败、有声 0 秒）：字幕卡改紧凑且不再吸顶挡频道；无直连 MP3 的频道开字幕时先捕获播放器正在播的音频流识别（captureStream），14 秒仍无声自动落回分片直读，分片播放列表改无查询参数并在 XHR/fetch 间交替重试，诊断行新增 hls.js 支持与最近播放器错误。v6 修复了 v5 实测的「分片直读 XHR 播放列表网络错误、分片已读 0 片、有声 0 秒」：BBC 服务器对播放列表和分片都返回 200 且 CORS 全开（已实测），但在这个页面里用 fetch/XHR 跨域读直播流一律被拦，只有播放器原生播放能通，所以分片直读这条路走不通。v6 改为开字幕时 World Service 切到 BBC 直连 MP3 线路（56k、带 CORS）播放，用 WebAudio 直接捕获正在听的声音喂识别，与声音同步、不另拉流；关字幕自动切回所选码率（128k/320k）。其余频道没有直连 MP3 线路，仍走分片直读/播放器捕获，诊断行会写明播放线路与捕获路线。v5 修复了 v4 实测的「已捕获 12 秒（有声 0 秒）、分片已读 0 片、最近错误 Load failed」：模型和识别本身已就绪，断在取音频——iPhone 上播放器捕获是静音，而分片直读用 fetch 另拉直播分片在手机上拉不到。v5 改为直接拿播放器为播放已经下载好的分片喂识别（不另发请求、不多耗流量，字幕与声音基本对齐）；系统播放（原生 HLS）没有播放器分片可拿时，改用与播放器相同的 XHR 方式读分片，失败自动换码率线路并持续重试，不再停下。诊断行会写明分片来源、队列、连续失败次数和失败步骤（播放列表/分片/解码），截图这一行即可定位。v4 修复了 v3 实测的「字幕加载失败：Refused to evaluate a string as JavaScript…unsafe-eval」：识别库内部用字符串拼函数的写法被页面安全策略拒绝，初始化直接失败；v4 已换成不依赖字符串执行的写法。v3 修复了「模型已下好但初始化超时、已捕获一直 0 秒」：此前识别库把解压后的约 71MB 模型反复同步进 IndexedDB，且每次路径不同、副本越积越多，iPhone 上初始化就卡死；v3 起不再写 IndexedDB，模型字节直接传给识别 Worker，出错会直接写明原因。捕获有两条路线——系统播放（iPhone 原生 HLS）默认「分片直读」直接读直播分片识别，字幕比声音晚约十几秒；播放器捕获全是静音时也会自动切换。诊断行会写明当前路线、已捕获/已喂识别秒数和最近识别结果，出问题截图这一行即可定位；也可以手动点按钮切换路线。</p>
+        <p><strong>关于字幕：</strong>英文句是设备端语音识别正在播的人声，默认只显示英文原句（少一步翻译、延迟更低）；中文翻译是可选开关，默认关，打开后才逐句翻译，全部失败时显示离线词义参考并自动重试，不影响收听。字幕比声音晚几秒，音乐、歌词和口音重时可能识别不准。识别模型首次下载约 41MB，拆成 42 小片（每片约 1MB、同时下 2 片）走本站线路逐片下载、逐片缓存，断了点重试从已下好的片续传；在原版下过的模型，这个版本可直接续用。失败时会写明哪一片、什么错误，截图发来即可诊断。</p>
+        <p><strong>字幕不出字时：</strong>v10 按建议做环境检测与路线优先级：①检测 window.self !== window.top 判断是否在 iframe，并读 Permissions Policy（microphone 是否被框架禁止）、麦克风权限状态和安全上下文，本页「+ 技术说明与诊断」里的横幅与诊断行都会写明；框架禁止麦克风时点麦克风按钮只会说明原因、绝不发请求，更不会连环弹窗。②保留 Vosk 本地模型识别，字幕优先走不依赖麦克风的捕获：World Service 直连 MP3 捕获，其余频道优先识别播放器已下载的 HLS 分片（不再先试容易静音的播放器音频流捕获），分片按到达顺序及时喂识别、不再等时间轴对齐；系统播放时分片直读与播放器音频流捕获互相兜底。③翻译改为多线路错峰竞速（词霸 / Google clients5 / MyMemory / gtx，fetch 失败自动换 XHR 传输），全部失败显示离线词义参考并自动重试。④页面改为独立 HTTPS 部署就绪形态（见上）。v9 修复 v8 麦克风授权弹窗点了 Allow 还总弹：原生识别每次自动重启都是一次新的麦克风请求，浏览器没记住授权时（如本地文件/内嵌框架打开）就连环弹窗。v9 起麦克风只在明确点麦克风按钮时请求一次，请求中按钮锁定防重复点，已授权的麦克风流直接复用；开字幕开关、点重试都不再自动请求麦克风，识别被浏览器自动结束或麦克风停掉时只提示、等你点按钮再开始。v8 针对 v7 实测仍不出字：BBC 服务器对播放列表和分片都返回 200 且 CORS 全开（2026-12-31 再次实测），但手机页面里用 fetch/XHR 读直播流一律被拦、hls.js 也因此落回系统 HLS，而系统 HLS 的播放器捕获是静音——分片直读这条路在手机上走不通，v8 不再往这条死路落。World Service 开字幕仍切直连 MP3 线路捕获正在听的声音（加固了音频上下文在点按手势里恢复、捕获节点防回收）；其余频道或捕获仍无声时，字幕区会自动出现「改用麦克风听外放识别」按钮，点它并允许麦克风、外放播放，模型听外放出字幕（戴耳机则听不到）。诊断行新增跨域探测结果，截图这一行即可确认是页面拦截还是线路问题。v7 针对 6 Music 实测（系统 HLS 播放中、分片直读 XHR 连续失败、有声 0 秒）：字幕卡改紧凑且不再吸顶挡频道；无直连 MP3 的频道开字幕时先捕获播放器正在播的音频流识别（captureStream），14 秒仍无声自动落回分片直读，分片播放列表改无查询参数并在 XHR/fetch 间交替重试，诊断行新增 hls.js 支持与最近播放器错误。v6 修复了 v5 实测的「分片直读 XHR 播放列表网络错误、分片已读 0 片、有声 0 秒」：BBC 服务器对播放列表和分片都返回 200 且 CORS 全开（已实测），但在这个页面里用 fetch/XHR 跨域读直播流一律被拦，只有播放器原生播放能通，所以分片直读这条路走不通。v6 改为开字幕时 World Service 切到 BBC 直连 MP3 线路（56k、带 CORS）播放，用 WebAudio 直接捕获正在听的声音喂识别，与声音同步、不另拉流；关字幕自动切回所选码率（128k/320k）。其余频道没有直连 MP3 线路，仍走分片直读/播放器捕获，诊断行会写明播放线路与捕获路线。v5 修复了 v4 实测的「已捕获 12 秒（有声 0 秒）、分片已读 0 片、最近错误 Load failed」：模型和识别本身已就绪，断在取音频——iPhone 上播放器捕获是静音，而分片直读用 fetch 另拉直播分片在手机上拉不到。v5 改为直接拿播放器为播放已经下载好的分片喂识别（不另发请求、不多耗流量，字幕与声音基本对齐）；系统播放（原生 HLS）没有播放器分片可拿时，改用与播放器相同的 XHR 方式读分片，失败自动换码率线路并持续重试，不再停下。诊断行会写明分片来源、队列、连续失败次数和失败步骤（播放列表/分片/解码），截图这一行即可定位。v4 修复了 v3 实测的「字幕加载失败：Refused to evaluate a string as JavaScript…unsafe-eval」：识别库内部用字符串拼函数的写法被页面安全策略拒绝，初始化直接失败；v4 已换成不依赖字符串执行的写法。v3 修复了「模型已下好但初始化超时、已捕获一直 0 秒」：此前识别库把解压后的约 71MB 模型反复同步进 IndexedDB，且每次路径不同、副本越积越多，iPhone 上初始化就卡死；v3 起不再写 IndexedDB，模型字节直接传给识别 Worker，出错会直接写明原因。捕获有两条路线——系统播放（iPhone 原生 HLS）默认「分片直读」直接读直播分片识别，字幕比声音晚约十几秒；播放器捕获全是静音时也会自动切换。诊断行会写明当前路线、已捕获/已喂识别秒数和最近识别结果，出问题截图这一行即可定位；也可以手动点按钮切换路线。</p>
         <p><strong>锁屏字幕：</strong>播放时最新一句字幕会同步到锁屏/控制中心的播放信息里（英文为标题、中文为副标题，台标为封面），锁屏上可直接暂停/继续。系统只允许显示最新一句且可能截断长句；Muse 等 App 内置浏览器可能不支持锁屏播放信息，用 Safari 或 Chrome 打开更完整。</p>
-        <p><strong>浏览器原生字幕：</strong>Chrome 的「实时字幕」是浏览器界面功能，不开放给网页调用（桌面 Chrome 可在设置→无障碍里手动开）。网页能调用的原生语音识别只能听麦克风，所以默认走模型路线直接识别直播音频；若浏览器支持原生识别，字幕面板里会出现切换按钮。当前走的哪条路线、是否在 iframe 里、麦克风是否被框架策略禁止，字幕面板诊断行里都有标注。</p>
-        <p>这是直播流，无节目单；暂停久了再播会自动回到直播进度。</p>
-      </footer>
+        <p><strong>浏览器原生字幕：</strong>Chrome 的「实时字幕」是浏览器界面功能，不开放给网页调用（桌面 Chrome 可在设置→无障碍里手动开）。网页能调用的原生语音识别只能听麦克风，所以默认走模型路线直接识别直播音频；若浏览器支持原生识别，本页「+ 技术说明与诊断」里会出现切换按钮。当前走的哪条路线、是否在 iframe 里、麦克风是否被框架策略禁止，诊断行里都有标注。</p>
+        <p><strong>当前节目：</strong>节目名来自 BBC 官方节目单接口（rms.api.bbc.co.uk），随频道切换更新；接口被跨域策略拦截或拿不到时，只显示频道简介，不编造节目名。暂停久了再播会自动回到直播进度。</p>
+        </div>
+      </details>
     </main>
 
     <audio id="audio" preload="none" playsinline webkit-playsinline x5-playsinline="true" crossorigin="anonymous"></audio>
@@ -512,7 +323,7 @@
 
         var CHANNELS = [
           {
-            id: "world", group: "talk",
+            id: "world", service: "bbc_world_service", group: "talk",
             mark: "WS",
             name: "BBC World Service",
             desc: "国际新闻与时事",
@@ -540,7 +351,7 @@
             mp3: "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"
           },
           {
-            id: "radio4", group: "talk",
+            id: "radio4", service: "bbc_radio_fourfm", group: "talk",
             mark: "4",
             name: "BBC Radio 4",
             desc: "新闻、谈话与广播剧",
@@ -548,7 +359,7 @@
             url: "https://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio=320000.norewind.m3u8"
           },
           {
-            id: "radio5", group: "talk",
+            id: "radio5", service: "bbc_radio_five_live", group: "talk",
             mark: "5",
             name: "BBC Radio 5 Live",
             desc: "新闻与体育直播",
@@ -556,7 +367,7 @@
             url: "https://as-hls-ww-live.akamaized.net/pool_89021708/live/ww/bbc_radio_five_live/bbc_radio_five_live.isml/bbc_radio_five_live-audio=320000.norewind.m3u8"
           },
           {
-            id: "radio4extra", group: "talk",
+            id: "radio4extra", service: "bbc_radio_four_extra", group: "talk",
             mark: "4X",
             name: "BBC Radio 4 Extra",
             desc: "广播剧、喜剧与经典重播",
@@ -564,7 +375,7 @@
             url: "https://as-hls-ww-live.akamaized.net/pool_26173715/live/ww/bbc_radio_four_extra/bbc_radio_four_extra.isml/bbc_radio_four_extra-audio=320000.norewind.m3u8"
           },
           {
-            id: "radio1", group: "music",
+            id: "radio1", service: "bbc_radio_one", group: "music",
             mark: "1",
             name: "BBC Radio 1",
             desc: "流行音乐与青年文化",
@@ -572,7 +383,7 @@
             url: "https://as-hls-ww-live.akamaized.net/pool_01505109/live/ww/bbc_radio_one/bbc_radio_one.isml/bbc_radio_one-audio=320000.norewind.m3u8"
           },
           {
-            id: "radio2", group: "music",
+            id: "radio2", service: "bbc_radio_two", group: "music",
             mark: "2",
             name: "BBC Radio 2",
             desc: "经典金曲与成人当代",
@@ -580,7 +391,7 @@
             url: "https://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio=320000.norewind.m3u8"
           },
           {
-            id: "radio3", group: "music",
+            id: "radio3", service: "bbc_radio_three", group: "music",
             mark: "3",
             name: "BBC Radio 3",
             desc: "古典音乐与艺术",
@@ -588,7 +399,7 @@
             url: "https://as-hls-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/bbc_radio_three-audio=320000.norewind.m3u8"
           },
           {
-            id: "6music", group: "music",
+            id: "6music", service: "bbc_6music", group: "music",
             mark: "6",
             name: "BBC 6 Music",
             desc: "独立与另类音乐",
@@ -596,7 +407,7 @@
             url: "https://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/bbc_6music/bbc_6music.isml/bbc_6music-audio=320000.norewind.m3u8"
           },
           {
-            id: "1xtra", group: "music",
+            id: "1xtra", service: "bbc_1xtra", group: "music",
             mark: "1X",
             name: "BBC Radio 1Xtra",
             desc: "嘻哈、R&B 与舞曲",
@@ -604,7 +415,7 @@
             url: "https://as-hls-ww-live.akamaized.net/pool_92079267/live/ww/bbc_1xtra/bbc_1xtra.isml/bbc_1xtra-audio=320000.norewind.m3u8"
           },
           {
-            id: "asian", group: "music",
+            id: "asian", service: "bbc_asian_network", group: "music",
             mark: "AN",
             name: "BBC Asian Network",
             desc: "南亚音乐与谈话",
@@ -620,7 +431,11 @@
         var nowLabel = document.getElementById("nowLabel");
         var nowName = document.getElementById("nowName");
         var nowStatus = document.getElementById("nowStatus");
-        var groupsEl = document.getElementById("groups");
+        var nowProgramme = document.getElementById("nowProgramme");
+        var nowTime = document.getElementById("nowTime");
+        var groupsEl = document.getElementById("groups"); // the dial
+        var focused = null;        // channel centred on the dial
+        var suppressDialAuto = false;
 
         var current = null;        // channel object
         var state = "idle";        // idle | loading | playing | paused | error
@@ -647,54 +462,259 @@
           /^(slow-2g|2g|3g)$/.test(conn.effectiveType || "")));
         var quality = slowNet ? "128" : "320";
 
-        GROUPS.forEach(function (group) {
-          var members = CHANNELS.filter(function (ch) { return ch.group === group.id; });
-          var heading = document.createElement("h2");
-          heading.className = "group-title";
-          heading.textContent = group.title;
-          var count = document.createElement("span");
-          count.className = "count";
-          count.textContent = members.length + " 个频道";
-          heading.appendChild(count);
-          groupsEl.appendChild(heading);
+        /* ----- dial (BBC Sounds style circular tuner) -----
+           Swipe/scroll to tune: the centred disc is the focused
+           channel and grows; side discs shrink and fade. While a
+           channel is playing, settling the dial on another channel
+           tunes to it (like a radio dial). When idle/paused the
+           dial only previews; tap the disc or the play button to
+           listen. Tapping a side disc centres it and plays it. */
+        CHANNELS.forEach(function (ch) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "dial-item";
+          btn.style.setProperty("--accent", ch.accent);
+          btn.setAttribute("aria-pressed", "false");
+          btn.setAttribute("aria-label", "播放 " + ch.name + "，" + ch.desc);
+          btn.innerHTML =
+            '<span class="disc" aria-hidden="true">' +
+              '<span class="mini"><i>B</i><i>B</i><i>C</i></span>' +
+              '<span class="mark"></span>' +
+              '<span class="eq"><span></span><span></span><span></span><span></span></span>' +
+              '<span class="badge"></span>' +
+            '</span>' +
+            '<span class="dial-name"></span>' +
+            '<span class="state-text" hidden>点按播放</span>';
+          btn.querySelector(".mark").textContent = ch.mark;
+          btn.querySelector(".badge").textContent = ch.mark;
+          btn.querySelector(".dial-name").textContent =
+            ch.name.replace("BBC ", "");
+          btn.addEventListener("click", function () { onDialTap(ch); });
+          groupsEl.appendChild(btn);
+          cards[ch.id] = btn;
+        });
 
-          var grid = document.createElement("div");
-          grid.className = "grid";
-          grid.setAttribute("role", "group");
-          grid.setAttribute("aria-label", group.title);
-          groupsEl.appendChild(grid);
-
-          members.forEach(function (ch) {
-            var btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "card";
-            btn.style.setProperty("--accent", ch.accent);
-            btn.setAttribute("aria-pressed", "false");
-            btn.setAttribute("aria-label", (ch.isNew ? "新增频道，" : "") + "播放 " + ch.name + "，" + ch.desc);
-            btn.innerHTML =
-              '<span class="mark" aria-hidden="true"></span>' +
-              '<span class="name"></span>' +
-              '<span class="desc"></span>' +
-              '<span class="state"><span class="dot" aria-hidden="true"></span><span class="state-text">点按播放</span></span>' +
-              (ch.isNew ? '<span class="new-badge" aria-hidden="true">新</span>' : '');
-            btn.querySelector(".mark").textContent = ch.mark;
-            btn.querySelector(".name").textContent = ch.name;
-            btn.querySelector(".desc").textContent = ch.desc;
-            btn.addEventListener("click", function () { onCard(ch); });
-            grid.appendChild(btn);
-            cards[ch.id] = btn;
+        function dialCentreIndex() {
+          var centre = groupsEl.scrollLeft + groupsEl.clientWidth / 2;
+          var best = 0, bestDist = Infinity;
+          CHANNELS.forEach(function (ch, i) {
+            var el = cards[ch.id];
+            var mid = el.offsetLeft + el.offsetWidth / 2;
+            var d = Math.abs(mid - centre);
+            if (d < bestDist) { bestDist = d; best = i; }
           });
+          return best;
+        }
+        function paintDialFocus() {
+          var idx = dialCentreIndex();
+          CHANNELS.forEach(function (ch, i) {
+            cards[ch.id].classList.toggle("is-focus", i === idx);
+          });
+          return CHANNELS[idx];
+        }
+        function centreDial(ch, smooth) {
+          var el = cards[ch.id];
+          if (!el) return;
+          suppressDialAuto = true;
+          var left = el.offsetLeft + el.offsetWidth / 2 -
+            groupsEl.clientWidth / 2;
+          try {
+            groupsEl.scrollTo({ left: left,
+              behavior: smooth ? "smooth" : "auto" });
+          } catch (e) { groupsEl.scrollLeft = left; }
+          paintDialFocus();
+          setTimeout(function () { suppressDialAuto = false; },
+            smooth ? 650 : 80);
+        }
+        var dialSettleTimer = null;
+        var dialRaf = 0;
+        groupsEl.addEventListener("scroll", function () {
+          if (!dialRaf) {
+            dialRaf = requestAnimationFrame(function () {
+              dialRaf = 0; paintDialFocus();
+            });
+          }
+          if (dialSettleTimer) clearTimeout(dialSettleTimer);
+          dialSettleTimer = setTimeout(onDialSettle, 160);
+        }, { passive: true });
+        function onDialSettle() {
+          var ch = paintDialFocus();
+          if (!ch || (focused && ch.id === focused.id)) return;
+          focused = ch;
+          showChannel(ch);
+          fetchProgramme(ch);
+          // Tuning while listening switches station, radio-style.
+          if (!suppressDialAuto && current && ch.id !== current.id &&
+              (state === "playing" || state === "loading")) {
+            load(ch);
+          }
+        }
+        function onDialTap(ch) {
+          if (current && ch.id === current.id &&
+              focused && focused.id === ch.id) {
+            onCard(ch); // toggle pause/resume/retry
+            return;
+          }
+          focused = ch;
+          centreDial(ch, true);
+          showChannel(ch);
+          fetchProgramme(ch);
+          load(ch);
+        }
+        function stepDial(dir) {
+          var base = focused || current || CHANNELS[0];
+          var idx = CHANNELS.indexOf(base);
+          var next = CHANNELS[(idx + dir + CHANNELS.length) %
+            CHANNELS.length];
+          focused = next;
+          centreDial(next, true);
+          showChannel(next);
+          fetchProgramme(next);
+          if (current && (state === "playing" || state === "loading") &&
+              next.id !== current.id) load(next);
+        }
+        document.getElementById("dialPrev")
+          .addEventListener("click", function () { stepDial(-1); });
+        document.getElementById("dialNext")
+          .addEventListener("click", function () { stepDial(1); });
+        document.getElementById("stepPrev")
+          .addEventListener("click", function () { stepDial(-1); });
+        document.getElementById("stepNext")
+          .addEventListener("click", function () { stepDial(1); });
+
+        /* ----- current programme (BBC official schedule API) -----
+           rms.api.bbc.co.uk/v2/experience/inline/play/{service}
+           returns the live broadcast (titles.primary/secondary,
+           start/end). BBC only allows its own origins, so from an
+           independent deployment the direct fetch is refused by
+           CORS (verified 2027-01-01: 403 Not Allowed Origin for
+           github.io); a public CORS relay is tried as fallback.
+           If both fail we show the channel description only --
+           never an invented programme name. */
+        var programmeCache = {}; // id -> {title, sub, start, end, at}
+        var programmeFailAt = {};
+        var programmeTimer = null;
+        function fmtClock(iso) {
+          var d = new Date(iso);
+          if (isNaN(d)) return "";
+          function pad(n) { return (n < 10 ? "0" : "") + n; }
+          return pad(d.getHours()) + ":" + pad(d.getMinutes());
+        }
+        function showChannel(ch) {
+          nowName.textContent = ch.name;
+          var prog = programmeCache[ch.id];
+          var fresh = prog && prog.end &&
+            new Date(prog.end).getTime() > Date.now();
+          if (fresh && prog.title) {
+            nowProgramme.textContent = prog.sub && prog.sub !== prog.title
+              ? prog.title + " · " + prog.sub : prog.title;
+            nowTime.textContent = fmtClock(prog.start) + " – " +
+              fmtClock(prog.end) + "（本地时间）";
+          } else {
+            nowProgramme.textContent = ch.desc;
+            nowTime.textContent = "";
+          }
+          if (!current || ch.id !== current.id) {
+            nowLabel.textContent = "选择频道";
+            if (state === "idle") {
+              nowStatus.textContent = "点按圆盘或播放按钮开始收听";
+            }
+          }
+          playBtn.setAttribute("aria-label",
+            state === "playing" && current && current.id === ch.id
+              ? "暂停" : "播放 " + ch.name);
+        }
+        function parseProgramme(data) {
+          try {
+            var mod = data && data.data && data.data[0];
+            var item = mod && mod.data && mod.data[0];
+            if (!item || !item.titles || !item.titles.primary) return null;
+            return {
+              title: item.titles.primary,
+              sub: item.titles.secondary || "",
+              start: item.start, end: item.end, at: Date.now()
+            };
+          } catch (e) { return null; }
+        }
+        function fetchProgramme(ch) {
+          if (!ch.service || !window.fetch) return;
+          var cached = programmeCache[ch.id];
+          if (cached && Date.now() - cached.at < 240000 &&
+              new Date(cached.end).getTime() > Date.now()) return;
+          if (programmeFailAt[ch.id] &&
+              Date.now() - programmeFailAt[ch.id] < 90000) return;
+          var url = "https://rms.api.bbc.co.uk/v2/experience/inline/play/" +
+            ch.service;
+          function attempt(u, ms) {
+            var ctrl = window.AbortController ? new AbortController() : null;
+            var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms)
+              : null;
+            return fetch(u, ctrl ? { signal: ctrl.signal,
+              credentials: "omit" } : { credentials: "omit" })
+              .then(function (res) {
+                if (timer) clearTimeout(timer);
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+              });
+          }
+          // Relay first: direct is CORS-refused from any non-BBC
+          // origin. The relay is flaky (verified intermittent
+          // 500/522 on 2027-01-01), so retry it once, then try
+          // direct in case this deployment's origin is allowed.
+          var relay = "https://api.allorigins.win/raw?url=" +
+            encodeURIComponent(url);
+          attempt(relay, 9000)
+            .catch(function () {
+              return new Promise(function (resolve) {
+                setTimeout(resolve, 1500);
+              }).then(function () { return attempt(relay, 9000); });
+            })
+            .catch(function () { return attempt(url, 6000); })
+            .then(function (data) {
+              var prog = parseProgramme(data);
+              if (!prog) return;
+              programmeCache[ch.id] = prog;
+              if (focused && focused.id === ch.id) showChannel(ch);
+              if (current && current.id === ch.id) {
+                updateMediaSession(current);
+              }
+            })
+            .catch(function () {
+              programmeFailAt[ch.id] = Date.now();
+              /* honest fallback: channel description only */
+            });
+        }
+        // Keep the programme line current while listening.
+        programmeTimer = setInterval(function () {
+          var ch = current || focused;
+          if (ch) fetchProgramme(ch);
+        }, 300000);
+        focused = CHANNELS[0];
+        showChannel(focused);
+        fetchProgramme(focused);
+        // Centre the first disc once layout settles (no autoplay).
+        requestAnimationFrame(function () {
+          centreDial(focused, false);
+          setTimeout(function () { centreDial(focused, false); }, 60);
+        });
+        window.addEventListener("resize", function () {
+          if (focused) centreDial(focused, false);
         });
 
         function setState(next, message) {
           state = next;
           player.setAttribute("data-state", next);
-          nowLabel.textContent = current ? "正在收听" : "选择频道";
+          nowLabel.textContent = current && next !== "idle"
+            ? (next === "playing" ? "正在收听" :
+               next === "paused" ? "已暂停" : "直播频道")
+            : "选择频道";
           nowStatus.textContent = message;
           nowStatus.classList.toggle("is-error", next === "error");
-          playBtn.disabled = !current;
+          playBtn.disabled = false;
+          var shown = current || focused;
           playBtn.setAttribute("aria-label",
-            next === "playing" ? "暂停" : (current ? "播放 " + current.name : "播放"));
+            next === "playing" ? "暂停"
+              : (shown ? "播放 " + shown.name : "播放"));
           CHANNELS.forEach(function (ch) {
             var card = cards[ch.id];
             var isCurrent = current && ch.id === current.id;
@@ -766,7 +786,10 @@
           var switching = current && current.id !== ch.id;
           if (switching) { lockEn = ""; lockZh = ""; }
           current = ch;
-          nowName.textContent = ch.name;
+          focused = ch;
+          showChannel(ch);
+          fetchProgramme(ch);
+          centreDial(ch, true);
           if (switching) Subs.onChannelSwitch();
           attemptMode = "native";
           loadAttempt(ch, 0, "正在连接直播流…");
@@ -926,7 +949,10 @@
         }
 
         playBtn.addEventListener("click", function () {
-          if (current) onCard(current);
+          if (focused && (!current || focused.id !== current.id)) {
+            load(focused);
+          } else if (current) onCard(current);
+          else if (focused) load(focused);
         });
         retryBtn.addEventListener("click", function () {
           if (current) load(current);
@@ -1042,7 +1068,9 @@
           try {
             navigator.mediaSession.metadata = new window.MediaMetadata({
               title: lockEn || ch.name,
-              artist: lockZh || (ch.desc + " · BBC 广播国内版直播"),
+              artist: lockZh || ((programmeCache[ch.id] &&
+                programmeCache[ch.id].title) || ch.desc) +
+                " · BBC 广播国内版直播",
               album: ch.name + " · BBC 广播国内版",
               artwork: channelArtwork(ch)
             });
@@ -1072,8 +1100,8 @@
         }
 
         /* ============================================================
-           中英字幕：捕获正在播放的音频 -> 设备端语音识别 (Vosk WASM,
-           英文小模型, 流式) -> 英文原句 -> 免费接口中文翻译。
+           字幕：捕获正在播放的音频 -> 设备端语音识别 (Vosk WASM,
+           英文小模型, 流式) -> 英文原句（默认只显示英文）；中文翻译为可选开关，打开后才走免费接口翻译。
            识别在 Worker 里跑；模型首次开启时才下载。任何一步失败都
            如实显示状态，绝不拿节目信息冒充人声字幕，播放不受影响。
            ============================================================ */
@@ -1242,6 +1270,11 @@
           var statusEl = document.getElementById("subsStatus");
           var progressBar = document.getElementById("subsProgressBar");
           var switchBtn = document.getElementById("subsSwitch");
+          var translateSwitch = document.getElementById("translateSwitch");
+          // v11: English subtitles by default; Chinese translation
+          // is opt-in (default OFF) -- one less network hop per
+          // sentence, so the English line lands sooner.
+          var translateOn = false;
           var retryBtn2 = document.getElementById("subsRetry");
           var linesEl = document.getElementById("subsLines");
           var emptyEl = document.getElementById("subsEmpty");
@@ -1251,14 +1284,9 @@
           var micRow = document.getElementById("micRow");
           var micBtn = document.getElementById("micBtn");
           var nativeBtn = document.getElementById("nativeBtn");
-          var subsMoreBtn = document.getElementById("subsMoreBtn");
-          var subsMore = document.getElementById("subsMore");
-          subsMoreBtn.addEventListener("click", function () {
-            var open = subsMore.hidden;
-            subsMore.hidden = !open;
-            subsMoreBtn.setAttribute("aria-expanded", open ? "true" : "false");
-            subsMoreBtn.textContent = open ? "收起" : "设置";
-          });
+          // Tech notes live in the collapsed "+" details (v11);
+          // a red badge on its summary flags a blocked mic etc.
+          var techBadge = document.getElementById("techBadge");
 
           var envBanner = document.getElementById("envBanner");
           var envBannerText = document.getElementById("envBannerText");
@@ -1267,11 +1295,16 @@
             .addEventListener("click", function () {
               envBannerDismissed = true;
               envBanner.hidden = true;
+              if (techBadge) techBadge.className = "tech-badge";
             });
           // Plain-language environment banner (v10 items 1-3): if the
           // embedding frame forbids the microphone, say so once at
           // the top instead of letting mic buttons fail silently.
           function updateEnvBanner() {
+            if (techBadge) {
+              techBadge.className = "tech-badge" +
+                (Env.micBlockedText() && !envBannerDismissed ? " show" : "");
+            }
             if (envBannerDismissed) { envBanner.hidden = true; return; }
             var blocked = Env.micBlockedText();
             if (blocked) {
@@ -1340,9 +1373,11 @@
             var rec = route === "native"
               ? "浏览器原生识别（麦克风听外放）"
               : "模型识别（直接听直播音频" + (modelBlob || recognizer ? "，模型已下好" : "，首次需下载") + "）";
-            var tr = hasTranslator
-              ? "Chrome 内置翻译优先，其次多线路竞速"
-              : "词霸/Google/MyMemory 多线路竞速，失败显示离线词义";
+            var tr = !translateOn
+              ? "关（默认只显示英文原句，打开中文翻译开关后才翻译）"
+              : hasTranslator
+              ? "开 · Chrome 内置翻译优先，其次多线路竞速"
+              : "开 · 词霸/Google/MyMemory 多线路竞速，失败显示离线词义";
             var nativeNote = NativeSR
               ? "此浏览器支持原生识别"
               : "此浏览器无原生识别（如微信/iPhone 内置浏览器），只能走模型路线";
@@ -2337,6 +2372,29 @@
             if (enabled) disable();
             else enable();
           });
+          translateSwitch.addEventListener("click", function () {
+            translateOn = !translateOn;
+            translateSwitch.setAttribute("aria-pressed",
+              translateOn ? "true" : "false");
+            panel.classList.toggle("translate-on", translateOn);
+            setDiag("");
+            if (translateOn) {
+              // Translate the final lines already on screen.
+              var lines = linesEl.querySelectorAll(".line");
+              for (var i = 0; i < lines.length; i++) {
+                var el = lines[i];
+                if (el.dataset.en && !el.dataset.zhDone &&
+                    !el.classList.contains("partial")) {
+                  var zhEl = el.querySelector(".zh");
+                  if (zhEl && !zhEl.textContent) zhEl.textContent = "翻译中…";
+                  translateLine(el, el.dataset.en, 0);
+                }
+              }
+            } else {
+              translateQueue = [];
+              updateLockScreen(undefined, "", true);
+            }
+          });
           retryBtn2.addEventListener("click", function () {
             if (!enabled) return;
             if (route === "native") {
@@ -2428,7 +2486,7 @@
             en.className = "en";
             var zh = document.createElement("p");
             zh.className = "zh pending";
-            zh.textContent = "翻译中…";
+            zh.textContent = translateOn ? "翻译中…" : "";
             el.appendChild(en);
             el.appendChild(zh);
             linesEl.appendChild(el);
@@ -2479,10 +2537,11 @@
             partialEl = null;
             el.classList.remove("partial");
             el.querySelector(".en").textContent = text;
+            el.dataset.en = text;
             markLatest();
             scrollLines();
             updateLockScreen(text, "", true);
-            translateLine(el, text, 0);
+            if (translateOn) translateLine(el, text, 0);
           }
 
           /* ----- Chinese translation via free endpoints, in order -----
@@ -2761,6 +2820,7 @@
           }
 
           function pumpTranslateQueue() {
+            if (!translateOn) { translateQueue = []; return; }
             while (translateActive < 3 && translateQueue.length) {
               var job = translateQueue.shift();
               translateActive += 1;
@@ -2826,12 +2886,13 @@
               : raceTranslation(job.text);
             return work.then(function (zh) {
               translateCache[job.text] = zh;
+              job.el.dataset.zhDone = "1";
               var zhEl = job.el.querySelector(".zh");
               if (zhEl) {
                 zhEl.textContent = zh;
                 zhEl.classList.remove("pending");
               }
-              updateLockScreen(job.text, zh, true);
+              if (translateOn) updateLockScreen(job.text, zh, true);
               scrollLines();
             }).catch(function () {
               var zhEl = job.el.querySelector(".zh");
@@ -2841,7 +2902,7 @@
               }
               if (job.attempt < 2) {
                 setTimeout(function () {
-                  if (job.el.isConnected) {
+                  if (translateOn && job.el.isConnected) {
                     translateLine(job.el, job.text, job.attempt + 1);
                   }
                 }, job.attempt === 0 ? 20000 : 60000);
